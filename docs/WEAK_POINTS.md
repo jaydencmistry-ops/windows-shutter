@@ -1,0 +1,60 @@
+# Weak points checklist
+
+Every bug, confusion and bypass that MacBricker had to fix, and how Windows Shutter handles it from the first build. Each item says where it lives in the code and how it's tested. **Unit** = `tests/Shutter.Core.Tests` (runs anywhere, 55 passing on 14 Dec 2026). **VM** = a step in [VM_TESTS.md](VM_TESTS.md), because it needs real Windows.
+
+Copyright (c) 2026 Jayden Mistry. All rights reserved.
+
+## Bugs and confusions MacBricker had
+
+| # | On the Mac | On Windows | Code | Test |
+|---|---|---|---|---|
+| W1 | Bail pause had to survive a reinstall (bail-unlock file) | Bail lives in `ProgramData\WindowsShutter\bail.json`, written only by the service. The MSI never touches ProgramData, so an upgrade or forced reinstall keeps it. Only an authorised uninstall clears it | `Store.cs` Paths, `Supervisor` SetBail, `installer/Package.wxs` | Unit `W1_StateLivesOutsideTheInstallFolder`, VM 5.3 |
+| W2 | Settings locked until the change window (05:00) unless Bail | The service refuses Save, Uninstall, saved-list edits and timeline free time outside the window unless the caller is exempt or bailed. Setup only displays the lock; it can't skip it. A plain re-save that changes nothing is allowed (as install.sh) | `Rules.CanChange`, `Handlers` Save/Uninstall/SetCategory/PlaceFree | Unit (ScheduleTests change window and bail), VM 3.1-3.3 |
+| W3 | "No popup on Reddit" was the strike rule, not a crash | It takes **2** unproductive checks in 10 minutes (MacBricker changed 3 to 2 in 2.15), or 1 on a time sink (Reddit, YouTube, X, TikTok, Instagram). Every strike is logged as `[strike 1 of 2 in 10 min, no warning yet]` | `SmartEngine.Record` | Unit `TwoStrikesWarn`, `TimeSinkWarnsOnFirstStrike` |
+| W4 | Nothing logged while paused, or for always-fine apps, which looked broken | The log says every time watching starts or stops and why (outside smart hours, hard block or cooldown, free time until, bail until). Always-fine apps log one line per app per day, still with no API call | `Supervisor.LogWatchChange`, `SmartEngine.CheckAsync` | Unit `AlwaysFineCostsNothingAndLogsOnceADay`, VM 4.6 |
+| W5 | Smart state reset with no trace | A missing or unreadable smart-state.json is logged as `STATE RESET` | `SmartEngine` constructor | Unit (state reset logged) |
+| W6 | Permissions broke on every rebuild until a stable signing identity | Nothing depends on a signature: the service name, pipe name, ProgramData path, MSI UpgradeCode and registry keys are fixed strings with no version in them. The pipe identifies callers by Windows token and by the process IDs the service launched itself | `Protocol.Pipe`, `Machine.ServiceName`, `Handlers.UpgradeCode` | Unit `W6_StableNames`, VM 1.4 (upgrade keeps everything) |
+| W7 | Smart state was in a folder the user owned, so editing it got round smart block | All state is per user under ProgramData, written only by SYSTEM. The user can read their own folder, not write it. An edit to schedule.conf outside the service is recorded | `Machine.SecureUserDir`, `Supervisor.WriteConfig` | VM 4.7 |
+| W12 | Subscription 402 (lapsed) and 429 (daily cap) | Both fall back to the saved list plus time sinks, with a notice once a day. Cancelling never unlocks anything | `AiClient`, `SmartEngine` | Unit `SubscriptionErrors`, Lapsed/Capped tests |
+| W13 | Fails closed | Broken config = 23:00-07:00. If the block screen can't reach the service it keeps blocking on its own reading of the schedule and tries to restart the service. Out of the schedule with no service, it holds for a minute before letting go | `Schedule.Load`, `Shutter.Blocker` Fallback | Unit `W13_MissingConfigFailsClosed`, VM 2.6 |
+| W14 | Claude blocked by hosts file or firewall | "Internet works but the AI host doesn't" counts as unproductive and is logged as `TAMPER?`. Covers the subscription proxy host too | `SmartEngine`, `AiClient.InternetWorksAsync` | Unit (tamper on a blocked API), VM 4.8 |
+
+## Bypass routes
+
+| # | Route | What happens | Code | Test |
+|---|---|---|---|---|
+| W8 | Kill the block screen or monitor (Task Manager, taskkill, a loop) | The block screen runs as SYSTEM, so a Standard user can't end it. An admin can: it's back within a second, recorded, and 3 kills in a minute signs the session out. Task Manager is also disabled by policy during a block | `Guard.NoteDeath`, `Supervisor.Keep` | Unit `W8_*`, VM 2.2-2.4 |
+| W8b | Stop or disable the service | `CanStop = false`; a Standard user can't touch services. An admin who forces it is recorded at next start ("running" marker); Windows restarts it on failure | `Program.cs`, `Package.wxs` ServiceConfig | VM 2.5 |
+| W9 | Change the clock | Changing the time needs admin. A jump of over 2 minutes is recorded | `Guard.ClockJump` | Unit `W9_ClockJumpsAreSpotted`, VM 3.4 |
+| W9b | Change the time zone | Standard users lose the time zone right (SeTimeZonePrivilege removed from Users) and automatic time zone is off. Any change is recorded. A pinned zone ignores the PC entirely | `Machine.LockTimeZone`, `Supervisor.EveryMinute` | Unit `W9_PinnedZoneIgnoresThePc`, VM 3.5 |
+| W10 | Freeze the monitor (the Mac's `kill -STOP`) | A monitor that hasn't asked for its tick in 20 s during smart hours is killed, recorded and restarted, and counts towards the 3-kills sign-out | `Guard.Stalled`, `Supervisor` | Unit `W10_FrozenMonitorIsCaught`, VM 4.5 |
+| W11 | Use a second browser | Only Chrome, Edge and Opera are read. Any other browser, including a renamed portable copy (found by its engine DLLs), counts as off task during smart hours, with no API call | `Browsers`, `ActivityReader.LoadsBrowserEngine` | Unit `UnsupportedBrowserCountsAsUnproductive`, VM 4.3 |
+| W11b | Browser DNS-over-HTTPS skipping the hosts file (social lock) | DoH is turned off by policy in Chrome and Edge; the monitor also sends a social site's tab to a blank page | `Machine.ApplyBrowserPolicies`, `MonitorApp.SocialLock` | VM 4.4 |
+| W15 | Reinstall to reset | Bail, state and the tamper record stay in ProgramData; the tamper record is hash-chained with its anchor in HKLM, so deleting or editing it is spotted | `TamperLog`, `Machine` anchor | Unit (tamper chain/edit/delete/rewind), VM 5.2 |
+| W16 | Safe Mode | The service is registered to start in Safe Mode and Safe Mode with Networking | `Machine.RegisterSafeBoot` | VM 2.7 |
+| W17 | Switch user, lock, Win+L, Alt+Tab, Win key | Fast user switching hidden and lock disabled during a block; Win, Alt+Tab, Alt+Esc, Ctrl+Esc, Alt+F4, Ctrl+Shift+Esc swallowed. Every other account is blocked too unless exempt | `KeyboardHook`, `Machine.SetBlockPolicies` | VM 2.1 |
+| W18 | Another window pushing in front | Re-covered and brought to front every second | `BlockScreen.Tick` | VM 2.1 |
+
+## Holes we can't close (said on the website)
+
+- **Ctrl+Alt+Del** can't be blocked by any app. During a block, Task Manager, Lock and Switch user are taken off its menu by policy; Sign out stays.
+- **An administrator can undo anything** (strict mode exists for that reason). Soft mode records it instead.
+- **Reinstalling Windows, WinRE, booting another OS.**
+- **Faking the monitor's reports**: the monitor runs as the user, so a determined user could inject into it. It can't end a hard block; it could only fool smart block.
+- **Smart App Control** has to be off to run an unsigned app at all, until it's code signed.
+
+## MacBricker TODO items, built here first
+
+These are done in Windows Shutter and still open for the Mac in `TODO.md`.
+
+| # | TODO item | Windows Shutter | Test |
+|---|---|---|---|
+| T1 | Sleep block veto on Sonnet (high), keep fallbacks | `Prompts.RequestVetoAsync` | VM 6.2 (needs OK for live calls) |
+| T2 | Explanation judging on Haiku (high) | `Prompts.JudgeAppealAsync` | Unit `T2_AppealsGoToHaikuAtHighEffort`, VM 6.1 |
+| T3 | No model names in user-facing text | Setup, panels and block screen say "AI"; key help and billing still name the provider | VM 7.1 (read every screen) |
+| T4 | Website says either key works | Windows page, local only | Review before publishing |
+| T5 | Privacy policy covers both providers | `privacy.html`, local only | Review before publishing |
+| T6 | GPT model per feature | `Models.OpenAIByPurpose`: check, free time, explanations on gpt-6-luna; veto on gpt-6.2-sol. IDs not rechecked live | Unit `T6_OpenAIModelsArePickedPerJob` |
+| T7 | Subscription: token stored securely, proxy covered by tamper check, lapsed falls back | DPAPI machine-scope file only SYSTEM can read; dormant until `subscription.json` enables it | Unit, VM 6.3 |
+
+Media improvement, accounts, age check and Stripe setup don't apply to the Windows code.

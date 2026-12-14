@@ -1,0 +1,60 @@
+# Windows 11 VM test checklist
+
+Run on a Windows 11 VM (UTM on the Mac, Windows 11 ARM is fine: the app is x64 and runs under emulation) and once on a real PC before anyone else gets it. Numbers match [WEAK_POINTS.md](WEAK_POINTS.md). Tick each and note anything odd.
+
+Copyright (c) 2026 Jayden Mistry. All rights reserved.
+
+**Set up the VM:** two accounts: a Standard user (the "student") and an administrator (the "parent"). Turn off Smart App Control (Windows Security > App & browser control > Smart App Control > Off; this can't be turned back on without resetting Windows, which is why it's a VM). Install Chrome, Edge (built in), Opera and Firefox.
+
+## 1. Install
+- [ ] 1.1 `build.ps1` builds, all tests pass, the MSI appears (or use `tools/install-dev.ps1` with the `app` folder).
+- [ ] 1.2 Download page steps work as written: SmartScreen "More info > Run anyway", UAC asks for the admin password from the Standard account.
+- [ ] 1.3 Setup opens on onboarding. "BETA" badge in the header, "beta" in the footer version, "Windows Shutter (Beta)" in Start and in Installed apps.
+- [ ] 1.4 Install the same MSI again with a bumped version: schedule, bail, tamper record and API key all survive (W6).
+- [ ] 1.5 Activate with a sleep block starting in 5 minutes; the "A block is on right now" dialog appears when it should.
+
+## 2. Block screen (as the Standard user)
+- [ ] 2.1 Covers every display, including after plugging a second one in mid-block; Win, Alt+Tab, Alt+Esc, Ctrl+Esc, Alt+F4, Ctrl+Shift+Esc do nothing; a notification or another app can't stay on top; text is sharp at 125% and 150% scaling (W17, W18).
+- [ ] 2.2 Ctrl+Alt+Del: Task Manager, Lock and Switch user are missing; Sign out works and the block is back after signing in.
+- [ ] 2.3 As admin, end Shutter.Blocker.exe in Task Manager: back within a second, tamper record says so (W8).
+- [ ] 2.4 As admin, kill it 3 times in a minute (`taskkill /f /im Shutter.Blocker.exe` in a loop): the session signs out (W8).
+- [ ] 2.5 As admin, `sc stop WindowsShutter`: refused. Kill the service process: Windows restarts it, tamper record shows an unclean stop (W8b). As Standard: `sc config WindowsShutter start= disabled` is refused.
+- [ ] 2.6 With the service killed and not yet restarted, the block screen stays up (W13).
+- [ ] 2.7 Reboot into Safe Mode and Safe Mode with Networking during a block: blocked (W16).
+- [ ] 2.8 Appeal from the block screen: the box takes typing, the reply shows, the block lifts if approved.
+- [ ] 2.9 Test build: Ctrl+Alt+Win+B bails, the note on the block screen says BETA TEST BUILD.
+
+## 3. Settings lock, clock, time zone
+- [ ] 3.1 Outside the change window, Save is disabled and the Locked banner shows; forcing a save via the pipe is refused (W2).
+- [ ] 3.2 Bail opens settings for 30 minutes; Cancel bail locks them again.
+- [ ] 3.3 The exempt account can always save.
+- [ ] 3.4 As admin, move the clock forward an hour: recorded (W9). As Standard: can't.
+- [ ] 3.5 As Standard, Settings > Time & language > Time zone is greyed out or refused; "Set time zone automatically" stays off. As admin, change it: recorded; with a pinned zone, blocks don't move (W9b).
+
+## 4. Smart block (needs an API key: about $0.01 for this section; ask Jayden first)
+- [ ] 4.1 Chrome, Edge and Opera URLs are read (check the log). Try a new tab, a PDF, an incognito window.
+- [ ] 4.2 Two unproductive checks in 10 minutes give the warning panel; the log shows `strike 1 of 2`. One Reddit visit warns straight away (W3).
+- [ ] 4.3 Firefox, and a renamed portable Chrome copy, count as off task with no API call (W11).
+- [ ] 4.4 Social lock: Instagram in Chrome goes blank; with DoH on in Chrome settings it's still blocked (policy) (W11b).
+- [ ] 4.5 Suspend Shutter.Monitor.exe (Resource Monitor > Suspend process, as admin): killed and restarted within about 20 s, recorded (W10).
+- [ ] 4.6 The log says "watching" / "outside smart hours" / "free time until" / "bail until" at each change, and "not checked, always fine" once for VS Code (W4).
+- [ ] 4.7 As Standard, try to edit or delete files in `C:\ProgramData\WindowsShutter`: refused (W7).
+- [ ] 4.8 Add `127.0.0.1 api.anthropic.com` to hosts as admin: checks count as unproductive, log says `TAMPER?` (W14).
+- [ ] 4.9 Warning panel: Dismiss shrinks it to "Locks in 4:32", Open brings it back, Explain works, a UWP app (Netflix, Xbox) is named correctly.
+- [ ] 4.10 Cooldown lock after the warning runs out.
+
+## 5. Reinstall and uninstall
+- [ ] 5.1 Uninstall from Setup inside the change window: Windows is put back (Task Manager, time zone right, hosts, browser policies), the app and ProgramData are gone.
+- [ ] 5.2 As admin, uninstall from Installed apps outside Setup: refused because the service won't stop; if forced, the reinstall shows it in the tamper record (W15).
+- [ ] 5.3 Bail, then reinstall over the top: the bail is still running (W1).
+
+## 6. AI changes from the MacBricker TODO (live calls: ask Jayden first, about $0.02 total)
+- [ ] 6.1 Explanations: "idk" locks straight away; "physics homework" on a PDF is approved (Haiku, high effort) (T2).
+- [ ] 6.2 Veto request for an overnight competition is approved; "gaming with friends" is refused (Sonnet, high) (T1).
+- [ ] 6.3 Subscription stays dormant: no Subscribe card unless `subscription.json` has `"enabled": true`.
+- [ ] 6.4 Same three with an OpenAI key (gpt-6-luna / gpt-6.2-sol) (T6).
+
+## 7. Looks
+- [ ] 7.1 Every screen reads "AI", not Claude/Opus/Sonnet/Haiku, except key help and billing messages (T3).
+- [ ] 7.2 Paper (light) and Ember (dark) follow Windows' setting; Settings > Appearance overrides it.
+- [ ] 7.3 Timeline: drag a colour on, drag a bar, its ends, to another day, Delete, Ctrl+Z, Ctrl+Y, right-click menu, typed times.

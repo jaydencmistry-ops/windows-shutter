@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 Jayden Mistry. All rights reserved. Windows Shutter™ is a trademark of Jayden Mistry. -->
+<!--
+  Windows Shutter (Beta) installer.
+  - Per machine, Program Files\Windows Shutter. Needs an administrator (UAC).
+  - Installs the service as LocalSystem, automatic start, restart on every failure.
+  - The UpgradeCode never changes (Handlers.UpgradeCode uses it to find the product for
+    an authorised uninstall). Major upgrades replace the files; ProgramData\WindowsShutter
+    (schedule, bail, tamper record, API key) is never touched by the MSI, so an upgrade or a
+    forced reinstall keeps it (weak point W1).
+  - The service refuses to stop (CanStop = false) unless the stop was authorised, so a plain
+    "msiexec /x" from outside Setup fails at StopServices. Setup's Uninstall goes through the
+    service, which restores Windows first and then runs msiexec as SYSTEM.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="Windows Shutter (Beta)" Manufacturer="Jayden Mistry" Version="$(var.Version)"
+           UpgradeCode="D4D72DD0-4B38-428F-A73F-22D65ABA1275" Scope="perMachine" Compressed="yes" InstallerVersion="500">
+    <SummaryInformation Description="Windows Shutter (Beta): screen time you can't cheat" />
+    <MajorUpgrade DowngradeErrorMessage="A newer Windows Shutter is already installed." Schedule="afterInstallInitialize" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Windows 11 only (build 22000 or later). -->
+    <Property Id="WINBUILD">
+      <RegistrySearch Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" />
+    </Property>
+    <Launch Condition="Installed OR (WINBUILD &gt;= 22000)" Message="Windows Shutter needs Windows 11." />
+
+    <Property Id="ARPHELPLINK" Value="https://macbricker.co.uk/windows.html" />
+    <Property Id="ARPURLINFOABOUT" Value="https://macbricker.co.uk/windows.html" />
+    <Property Id="ARPCOMMENTS" Value="Beta testing version" />
+    <!-- Hide Modify and Repair: changes go through Setup. -->
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Windows Shutter" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="Windows Shutter" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="ServiceComponent" />
+      <ComponentRef Id="StartMenu" />
+    </Feature>
+
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="ServiceComponent" Guid="7E0C2B8A-3B7F-4E7B-9C2E-5B8B0E2D41A1">
+        <File Id="ServiceExe" Source="$(var.AppDir)\Shutter.Service.exe" KeyPath="yes" />
+        <ServiceInstall Id="Svc" Name="WindowsShutter" DisplayName="Windows Shutter" Description="Windows Shutter (Beta): sleep block and smart block."
+                        Type="ownProcess" Start="auto" Account="LocalSystem" ErrorControl="normal" Vital="yes">
+          <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
+                              RestartServiceDelayInSeconds="1" ResetPeriodInDays="1" />
+        </ServiceInstall>
+        <ServiceControl Id="SvcControl" Name="WindowsShutter" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="ProgramMenuFolder">
+      <Component Id="StartMenu" Guid="0B6E9A2C-6D44-4F5B-8E7A-2B1C4F9E7D10">
+        <Shortcut Id="SetupShortcut" Name="Windows Shutter (Beta)" Description="Schedule, smart block and settings"
+                  Target="[INSTALLFOLDER]Shutter.Setup.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\WindowsShutter\Install" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <!-- Open Setup after install (onboarding). -->
+    <CustomAction Id="OpenSetup" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]Shutter.Setup.exe&quot;" Return="asyncNoWait" Impersonate="yes" Execute="immediate" />
+    <InstallExecuteSequence>
+      <Custom Action="OpenSetup" After="InstallFinalize" Condition="NOT Installed AND NOT REMOVE AND UILevel &gt;= 4" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

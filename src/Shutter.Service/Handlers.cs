@@ -363,6 +363,7 @@ sealed partial class Supervisor
             Machine.UnlockTimeZone();
             Machine.UnregisterSafeBoot();
             Machine.RemoveBrowserPolicies();
+            Machine.DeleteAnchor();
             var code = ProductCode();
             Shutdown("uninstall");
             if (code != null) Process.Start(new ProcessStartInfo("msiexec.exe", $"/x {code} /qn /norestart") { UseShellExecute = false });

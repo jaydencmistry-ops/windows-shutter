@@ -244,4 +244,11 @@ static class Machine
         using var k = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\WindowsShutter");
         k.SetValue("TamperAnchor", h);
     }
+
+    /// Authorised uninstall only: the record goes with ProgramData, so a later install starts clean
+    /// instead of reporting the deleted record as tampering.
+    public static void DeleteAnchor()
+    {
+        try { Registry.LocalMachine.DeleteSubKeyTree(@"SOFTWARE\WindowsShutter", false); } catch { }
+    }
 }

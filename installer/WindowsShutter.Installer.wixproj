@@ -1,0 +1,17 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!-- Copyright (c) 2026 Jayden Mistry. All rights reserved. -->
+  <!-- Builds on Windows only (WiX needs msi.dll). Run build.ps1, which publishes the apps to out\app first. -->
+  <PropertyGroup>
+    <OutputName>WindowsShutter-$(ShutterVersion)-beta</OutputName>
+    <ShutterVersion Condition="'$(ShutterVersion)' == ''">0.1.0</ShutterVersion>
+    <DefineConstants>Version=$(ShutterVersion);AppDir=$(MSBuildThisFileDirectory)..\out\app</DefineConstants>
+    <Platform>x64</Platform>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <SuppressValidation>false</SuppressValidation>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+    <HarvestDirectory Include="..\out\app" ComponentGroupName="AppFiles" DirectoryRefId="INSTALLFOLDER" SuppressRootDirectory="true" SuppressRegistry="true" PreprocessorVariable="var.AppDir" Transforms="exclude-service.xslt" />
+    <PackageReference Include="WixToolset.Heat" Version="5.0.2" />
+  </ItemGroup>
+</Project>

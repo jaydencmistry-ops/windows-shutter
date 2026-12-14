@@ -1,0 +1,23 @@
+# Copyright (c) 2026 Jayden Mistry. All rights reserved.
+# Builds and tests on Windows, and makes the beta MSI. Needs the code in a GitHub repo.
+name: windows
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build, test, MSI
+        shell: pwsh
+        run: ./build.ps1 -Variant test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-shutter-beta
+          path: |
+            out/*.msi
+            out/SHA256.txt
