@@ -1,0 +1,18 @@
+<Project>
+  <!-- Copyright (c) 2026 Jayden Mistry. All rights reserved. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Builds on macOS/Linux too: only running needs Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Version>0.1.0</Version>
+    <Company>Jayden Mistry</Company>
+    <Product>Windows Shutter</Product>
+    <Copyright>© 2026 Jayden Mistry. All rights reserved. Windows Shutter™ is a trademark of Jayden Mistry.</Copyright>
+    <!-- Test builds keep Bail (Ctrl+Alt+Win+B). `-p:ShutterVariant=release` compiles it out. -->
+    <ShutterVariant Condition="'$(ShutterVariant)' == ''">test</ShutterVariant>
+    <DefineConstants Condition="'$(ShutterVariant)' == 'test'">$(DefineConstants);TEST_BUILD</DefineConstants>
+  </PropertyGroup>
+</Project>

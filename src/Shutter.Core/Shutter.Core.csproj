@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Copyright (c) 2026 Jayden Mistry. All rights reserved. -->
+  <!-- Everything that isn't Windows API: schedule maths, smart block rules, AI calls, file formats.
+       Cross-platform on purpose, so the tests run anywhere (Linux CI, the Mac). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Shutter.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Shutter.Core.Tests" />
+  </ItemGroup>
+</Project>
