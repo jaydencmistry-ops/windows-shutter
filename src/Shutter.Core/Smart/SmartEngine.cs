@@ -221,7 +221,7 @@ public sealed class SmartEngine
         a = a.Trimmed();
         LastActivity = a;
         if (AlwaysFine.Exes.Contains(a.Exe)) { Record(Verdict.Productive, "", a, false); return; } // logs nothing (W4)
-        if (!Browsers.IsSupported(a.Exe) && Browsers.IsKnownUnsupported(a.Exe))
+        if (!Browsers.IsSupported(a.Exe) && (a.UnsupportedBrowser || Browsers.IsKnownUnsupported(a.Exe)))
         {
             // Decided 14 Dec: any other browser counts as unproductive during smart hours.
             Record(Verdict.Unproductive, Browsers.UnsupportedReason, a, false);

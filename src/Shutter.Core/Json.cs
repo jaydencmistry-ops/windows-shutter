@@ -50,6 +50,14 @@ public static class Json
         File.Move(tmp, path, overwrite: true);
     }
 
+    public static void WriteText(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var tmp = path + ".tmp";
+        File.WriteAllText(tmp, text);
+        File.Move(tmp, path, overwrite: true);
+    }
+
     public static string Serialize<T>(T v) => JsonSerializer.Serialize(v, Options);
     public static T? Deserialize<T>(string s) { try { return JsonSerializer.Deserialize<T>(s, Options); } catch { return default; } }
 }

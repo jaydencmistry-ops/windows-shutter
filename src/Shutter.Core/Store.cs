@@ -5,12 +5,12 @@
 // they sit in user-owned files that deleting resets). Users get read access to their own folder.
 //
 // C:\ProgramData\WindowsShutter\            SYSTEM + Administrators: full. Users: read.
-//   schedule.conf  variant  vetoes.json  free-ledger.json  usage-root.json  bail.json
+//   schedule.conf  variant  usage-root.json  bail.json
 //   apikey.dat     (DPAPI machine scope; ACL SYSTEM only)
 //   tamper.log     (hash chained, see TamperLog)
 //   veto.log       service.log
 //   users\<SID>\   SYSTEM + Administrators: full. That user: read.
-//     smart-state.json  categories.json  free-times.json  usage.json  smart.log
+//     smart-state.json  vetoes.json  categories.json  free-times.json  free-ledger.json  usage.json  smart.log
 
 namespace Shutter.Core;
 
@@ -23,8 +23,6 @@ public sealed class Paths(string root)
     public string Config => Path.Combine(Root, "schedule.conf");
     public string Variant => Path.Combine(Root, "variant");
     public string ApiKey => Path.Combine(Root, "apikey.dat");
-    public string Vetoes => Path.Combine(Root, "vetoes.json");
-    public string FreeLedger => Path.Combine(Root, "free-ledger.json");
     public string RootUsage => Path.Combine(Root, "usage-root.json");
     public string Bail => Path.Combine(Root, "bail.json");
     public string Tamper => Path.Combine(Root, "tamper.log");
@@ -38,7 +36,11 @@ public sealed class Paths(string root)
     public string SmartState(string sid) => Path.Combine(UserDir(sid), "smart-state.json");
     public string Categories(string sid) => Path.Combine(UserDir(sid), "categories.json");
     public string FreeTimes(string sid) => Path.Combine(UserDir(sid), "free-times.json");
+    /// Free times that have started: kept so deleting old ones can't reset the monthly limit.
+    public string FreeLedger(string sid) => Path.Combine(UserDir(sid), "free-ledger.json");
     public string Usage(string sid) => Path.Combine(UserDir(sid), "usage.json");
+    /// Vetoes are per user here (the Mac has one user per install). An appeal by one account never lifts another's block.
+    public string Vetoes(string sid) => Path.Combine(UserDir(sid), "vetoes.json");
     public string SmartLog(string sid) => Path.Combine(UserDir(sid), "smart.log");
 
     /// SIDs are S-1-5-21-...; anything else is refused so a crafted "SID" can't walk out of the folder.

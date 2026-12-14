@@ -12,6 +12,8 @@ public sealed record Activity
     public string Url { get; init; } = "";
     /// A supported browser whose address bar couldn't be read.
     public bool Unreadable { get; init; }
+    /// Any other browser, including a renamed portable copy (found by the engine DLLs it loads).
+    public bool UnsupportedBrowser { get; init; }
 
     public string Key => $"{Exe}|{Url}|{Title}";
 
