@@ -8,6 +8,8 @@
     <Platform>x64</Platform>
     <InstallerPlatform>x64</InstallerPlatform>
     <SuppressValidation>false</SuppressValidation>
+    <!-- Per-machine Start menu shortcut with an HKLM key path: ICE38/43/57 assume per-user and are false positives here. -->
+    <SuppressIces>ICE38;ICE43;ICE57</SuppressIces>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
