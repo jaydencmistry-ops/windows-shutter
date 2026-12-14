@@ -182,9 +182,9 @@ sealed partial class Supervisor
             st.Cooldown = !hard && !bail && e.CooldownUntil != null;
             st.MustBlock = hard || st.Cooldown;
             var free = Rules.FreeNow(u.FreeTimes(now), now);
-            var watch = !st.MustBlock && !bail && Schedule.SmartActive(config, now) && free == null;
+            var watch = !st.MustBlock && !bail && Schedule.SmartHours(config, now, vetoes) && free == null;
             var lift = !st.MustBlock && !bail ? Schedule.SupervisedLift(config, now, vetoes) : null;
-            LogWatchChange(u, st, watch, hard, bail, free);
+            LogWatchChange(u, st, watch, hard, bail, free, vetoes);
             e.Tick(watch, config, lift);
             if (e.CheckDue) st.NeedActivity = true;
             st.SmartMustRun = watch || lift != null || st.Cooldown;
@@ -237,17 +237,17 @@ sealed partial class Supervisor
     }
 
     readonly Dictionary<string, string> lastWatch = new();
-    void LogWatchChange(UserContext u, SessionState st, bool watch, bool hard, bool bail, FreeTime? free)
+    void LogWatchChange(UserContext u, SessionState st, bool watch, bool hard, bool bail, FreeTime? free, IReadOnlyList<HardVeto> vetoes)
     {
         // Weak point W4: say why smart block isn't watching, so a quiet log is never a mystery.
-        var why = watch ? "watching"
-            : !Schedule.SmartActive(config, Now) ? "outside smart hours"
+        var why = watch ? (Schedule.SmartActive(config, Now) ? "watching" : "watching: sleep block vetoed, so its hours count as smart hours")
+            : !Schedule.SmartHours(config, Now, vetoes) ? "outside smart hours"
             : hard || st.Cooldown ? "hard block or cooldown"
             : free != null ? $"free time until {Schedule.Hhmm(free.End, config.TimeZone)}"
             : bail ? $"bail until {Schedule.Hhmm(BailUntil(u.Sid)!.Value, config.TimeZone)}" : "paused";
         if (lastWatch.GetValueOrDefault(u.Sid) == why) return;
         lastWatch[u.Sid] = why;
-        u.Log(watch ? "smart block watching" : $"smart block paused: {why}");
+        u.Log(watch ? $"smart block {why}" : $"smart block paused: {why}");
     }
 
     void Keep(SessionState st, ref Process? p, List<DateTimeOffset> deaths, string exe, string args, bool asSystem, string tamperKind, bool escalate = true)

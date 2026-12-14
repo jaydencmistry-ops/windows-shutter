@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 Jayden Mistry. All rights reserved. -->
   <!-- Builds on Windows only (WiX needs msi.dll). Run build.ps1, which publishes the apps to out\app first. -->
   <PropertyGroup>
-    <ShutterVersion Condition="'$(ShutterVersion)' == ''">0.1.0</ShutterVersion>
+    <ShutterVersion Condition="'$(ShutterVersion)' == ''">0.1.1</ShutterVersion>
     <OutputName>WindowsShutter-$(ShutterVersion)-beta</OutputName>
     <DefineConstants>Version=$(ShutterVersion);AppDir=$(MSBuildThisFileDirectory)..\out\app</DefineConstants>
     <Platform>x64</Platform>

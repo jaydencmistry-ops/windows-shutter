@@ -27,7 +27,7 @@ public static class Limits
     // Social lock
     public const int SocialLockMinutes = 30;
     // Smart block explanations a day; a free follow-up answer does not count
-    public const int AppealsPerDay = 4;
+    public const int AppealsPerDay = 6; // was 4 (raised 14 Dec 2026)
     // Smart block timing (Smart.swift)
     public static readonly (double Min, double Max) CheckGapSeconds = (40, 80);
     public const int StrikesToWarn = 2;                      // unproductive checks within StrikeWindow before a warning
@@ -36,6 +36,9 @@ public static class Limits
     public static readonly TimeSpan MinResumed = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan WarningLength = TimeSpan.FromMinutes(5);
     public static readonly TimeSpan CooldownLength = TimeSpan.FromMinutes(10);
+    // At 0:00 one last look at the screen decides: back on task pauses the warning, anything else locks.
+    // If that look takes longer than this (AI slow, monitor not answering), it locks as before.
+    public static readonly TimeSpan FinalCheckTimeout = TimeSpan.FromSeconds(12);
     public static readonly TimeSpan CategoryRefresh = TimeSpan.FromDays(30);
     // Watchdog: a block screen or monitor that keeps dying during a block logs the user out
     public const int MaxMisses = 3;

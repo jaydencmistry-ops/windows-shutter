@@ -78,8 +78,75 @@ public class SmartEngineTests
         await Check(e, Reddit);
         t = e.State.WarningDeadline!.Value.AddSeconds(1);
         e.Tick(true, config, null);
+        Assert.True(e.CheckDue); // W21: one last look first
+        Assert.Null(e.CooldownUntil);
+        await e.CheckAsync(Reddit, config);
         Assert.NotNull(e.CooldownUntil);
         Assert.Null(e.State.WarningDeadline);
+        Assert.Empty(e.State.OffTask!); // the final check adds no strike
+    }
+
+    [Fact] public async Task W21_FinalCheckBackOnTaskPauses()
+    {
+        var verdict = Verdict.Unproductive;
+        var h = new FakeHost { Classify = _ => new(verdict, "x", Category.Either) };
+        var e = Make(h);
+        await Check(e, Reddit);
+        t = e.State.WarningDeadline!.Value.AddSeconds(1);
+        e.Tick(true, config, null);
+        Assert.True(e.CheckDue);
+        Assert.True(e.Panel().Visible);
+        verdict = Verdict.Productive;
+        await e.CheckAsync(Code, config);
+        Assert.Null(e.CooldownUntil);
+        Assert.Null(e.State.WarningDeadline);
+        Assert.NotNull(e.State.WarningLeft); // paused, not forgotten
+        Assert.Contains(h.Lines, l => l.StartsWith("FINAL CHECK PRODUCTIVE"));
+    }
+
+    [Theory]
+    [InlineData(AiErrorKind.Unavailable)]
+    [InlineData(AiErrorKind.Unreachable)]
+    public async Task W21_FinalCheckErrorLocks(AiErrorKind kind)
+    {
+        var h = new FakeHost { Classify = _ => new(Verdict.Unproductive, "Reddit feed", Category.Either) };
+        var e = Make(h);
+        await Check(e, Reddit);
+        t = e.State.WarningDeadline!.Value.AddSeconds(1);
+        e.Tick(true, config, null);
+        h.Fail = kind; h.Internet = false; // offline: an unknown app would normally be let through
+        await e.CheckAsync(Game, config);
+        Assert.NotNull(e.CooldownUntil);
+    }
+
+    [Fact] public async Task W21_FinalCheckTimesOutAndLocks()
+    {
+        var h = new FakeHost { Classify = _ => new(Verdict.Unproductive, "Reddit feed", Category.Either) };
+        var e = Make(h);
+        await Check(e, Reddit);
+        t = e.State.WarningDeadline!.Value.AddSeconds(1);
+        e.Tick(true, config, null);
+        Assert.True(e.CheckDue);
+        for (var i = 0; i < 11; i++) { t = t.AddSeconds(1); e.Tick(true, config, null); Assert.False(e.CheckDue); } // asked once only
+        Assert.Null(e.CooldownUntil);
+        t = t.AddSeconds(1);
+        e.Tick(true, config, null);
+        Assert.NotNull(e.CooldownUntil);
+        // A late answer can't undo the lock or add a strike.
+        await e.CheckAsync(Code, config);
+        Assert.NotNull(e.CooldownUntil);
+    }
+
+    [Fact] public async Task W21_NoAppealsDuringFinalCheck()
+    {
+        var h = new FakeHost { Classify = _ => new(Verdict.Unproductive, "Reddit feed", Category.Either) };
+        var e = Make(h);
+        await Check(e, Reddit);
+        t = e.State.WarningDeadline!.Value.AddSeconds(1);
+        e.Tick(true, config, null);
+        await e.AppealAsync("it's for work", config);
+        Assert.Null(e.State.Allowance);
+        Assert.Equal(Limits.AppealsPerDay, e.AppealsLeft);
     }
 
     [Fact] public async Task BackOnTaskPausesAndResumes()
@@ -171,6 +238,30 @@ public class SmartEngineTests
         Assert.Equal(Limits.AppealsPerDay - 1, e.AppealsLeft);
     }
 
+    [Fact] public void W22_SixExplanationsADay() => Assert.Equal(6, Limits.AppealsPerDay);
+
+    [Fact] public async Task W23_ApprovedAppealMeansAFreshFiveMinutes()
+    {
+        var verdict = Verdict.Unproductive;
+        var h = new FakeHost { Classify = _ => new(verdict, "x", Category.Either) };
+        var e = Make(h);
+        await Check(e, Reddit);
+        t = t.AddMinutes(3); // 2:00 left
+        verdict = Verdict.Productive;
+        await Check(e, Code); // paused with time left
+        verdict = Verdict.Unproductive;
+        await Check(e, Reddit); // resumed with the 2:00
+        Assert.True(e.State.WarningDeadline - t < TimeSpan.FromMinutes(3));
+        await e.AppealAsync("r/learnmath for integration", config);
+        Assert.Null(e.State.WarningDeadline);
+        Assert.Null(e.State.WarningLeft);
+        Assert.Empty(e.State.OffTask!);
+        // Exception over, off task again: a brand new 5:00, not the old 2:00.
+        t = e.State.Allowance!.Until.AddSeconds(1);
+        await Check(e, Reddit);
+        Assert.Equal(Limits.WarningLength, e.State.WarningDeadline!.Value - t);
+    }
+
     [Fact] public async Task TrollingLocksNow()
     {
         var h = new FakeHost { Classify = _ => new(Verdict.Unproductive, "Reddit", Category.Either), Judge = () => new(false, 0, "", "That's not an explanation.", LockNow: true) };
@@ -178,6 +269,9 @@ public class SmartEngineTests
         await Check(e, Reddit);
         await e.AppealAsync("idk", config);
         Assert.True(e.State.WarningDeadline <= t.AddSeconds(3));
+        t = t.AddSeconds(4);
+        e.Tick(true, config, null);
+        Assert.NotNull(e.CooldownUntil); // no final check after "no real effort"
     }
 
     [Fact] public async Task MemorySurvivesPausedHours()

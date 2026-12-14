@@ -67,6 +67,12 @@ public sealed class SmartEngine
     DateTimeOffset lastCheck = DateTimeOffset.MinValue;
     double nextGap;
     bool checking, appealing;
+    // Final check (W21): when the countdown hits 0, one more look at the screen before the lock.
+    DateTimeOffset? finalSince;  // when the countdown reached 0
+    bool finalAsked;             // the service has been asked for what's on screen
+    bool finalMode;              // a CheckAsync running as the final check
+    bool lockWithoutCheck;       // "no real effort" appeal: lock at 0 without a final check
+    public bool FinalChecking => finalSince != null;
     readonly Dictionary<string, (Verdict V, string R, DateTimeOffset At)> cache = new();
     public Activity? LastActivity { get; private set; }
     Negotiation negotiation;
@@ -111,7 +117,7 @@ public sealed class SmartEngine
     {
         var left = State.WarningDeadline is { } d ? (int)Math.Ceiling((d - now()).TotalSeconds) : 0;
         return new PanelSnapshot(panelVisible && State.WarningDeadline != null, generation, State.WarningAsks, State.WarningReason,
-            Math.Max(left, 0), AppealsLeft, State.FollowUp != null, ExplainOff, supervised?.Scope, reply, appealing);
+            Math.Max(left, 0), AppealsLeft, State.FollowUp != null, ExplainOff, supervised?.Scope, reply, appealing || finalSince != null);
     }
 
     void ShowPanel() { if (!panelVisible) { panelVisible = true; generation++; } }
@@ -163,11 +169,29 @@ public sealed class SmartEngine
             HidePanel();
             return;
         }
-        if (State.WarningDeadline is { } deadline)
+        if (State.WarningDeadline is not { } deadline || deadline > now()) { finalSince = null; finalAsked = false; }
+        if (State.WarningDeadline is { } dl)
         {
-            if (deadline <= now())
+            if (dl <= now())
             {
-                if (supervised != null) EndLift(); else StartCooldown();
+                if (supervised != null) { EndLift(); return; }
+                if (lockWithoutCheck) { StartCooldown(); return; }
+                // W21: one last check before locking. A check already running finishes first.
+                finalSince ??= now();
+                if (now() - finalSince >= Limits.FinalCheckTimeout)
+                {
+                    host.Log($"final check got no answer in {(int)Limits.FinalCheckTimeout.TotalSeconds} s: locking");
+                    StartCooldown();
+                    return;
+                }
+                if (!finalAsked && !checking && !appealing)
+                {
+                    finalAsked = true;
+                    CheckDue = true;
+                    reply = "Time's up. Checking what's on screen before locking…";
+                    host.Log("FINAL CHECK: countdown at 0, one last look before locking");
+                }
+                ShowPanel();
                 return;
             }
             ShowPanel();
@@ -205,6 +229,7 @@ public sealed class SmartEngine
 
     void StartCooldown()
     {
+        finalSince = null; finalAsked = false; lockWithoutCheck = false;
         host.Log($"COOLDOWN 10 min ({State.WarningReason})");
         State.WarningDeadline = null;
         State.CooldownUntil = now() + Limits.CooldownLength;
@@ -219,6 +244,21 @@ public sealed class SmartEngine
 
     /// Called with what's on screen once a check is due. `a` null: nothing in front (desktop).
     public async Task CheckAsync(Activity? a, Config config)
+    {
+        var final = finalAsked && State.WarningDeadline is { } fd && fd <= now();
+        finalMode = final;
+        try { await CheckCoreAsync(a, config); }
+        finally { finalMode = false; }
+        // Final check: anything but "back on task" (off task, unsure, nothing in front, an error,
+        // a let-through while offline) locks, exactly as it did before the final check existed.
+        if (final && finalAsked && State.WarningDeadline is { } d2 && d2 <= now())
+        {
+            host.Log($"final check: not back on task ({(a == null ? "nothing in front" : a.Trimmed().Summary)}): locking");
+            StartCooldown();
+        }
+    }
+
+    async Task CheckCoreAsync(Activity? a, Config config)
     {
         if (a == null) return;
         a = a.Trimmed();
@@ -334,6 +374,13 @@ public sealed class SmartEngine
     void Record(Verdict v, string reason, Activity a, bool apiCall)
     {
         var t = now();
+        if (finalMode && v != Verdict.Productive)
+        {
+            // The final check only decides lock or pause: no strikes, social lock or new warning.
+            host.Log($"FINAL CHECK {v.ToString().ToUpperInvariant()}  {a.Summary}  {reason}");
+            return;
+        }
+        if (finalMode) host.Log($"FINAL CHECK PRODUCTIVE  {a.Summary}  {reason}");
         switch (v)
         {
             case Verdict.Productive:
@@ -409,6 +456,7 @@ public sealed class SmartEngine
         var explanation = text.Trim();
         var earlier = State.FollowUp;
         if (explanation.Length == 0 || (AppealsLeft == 0 && earlier == null) || appealing || negotiation == Negotiation.Off || supervised != null) return;
+        if (finalSince != null) return; // time's up: the final check decides now
         if (explanation.Length > 1000) explanation = explanation[..1000];
         if (LastActivity is not { } a) return;
         appealing = true;
@@ -425,6 +473,8 @@ public sealed class SmartEngine
             host.Log($"APPEAL{(earlier == null ? "" : " FOLLOW-UP")} {(r.Approved ? $"APPROVED {r.Minutes} min" : r.LockNow ? "LOCKED NOW (no real effort)" : r.FollowUp ? "ASKED FOR MORE" : "REFUSED")}  on: {a.Summary}  said: \"{explanation}\"  reply: {r.Reply}");
             if (r.Approved)
             {
+                // An approved explanation ends this warning for good: strikes and the paused time
+                // left are wiped, so the next warning (if any) starts a fresh 5:00.
                 State.Allowance = new Allowance { Scope = r.Scope, Until = now().AddMinutes(r.Minutes) };
                 State.WarningDeadline = null;
                 State.ForgetStrikes();
@@ -437,6 +487,7 @@ public sealed class SmartEngine
                 reply = r.Reply;
                 State.WarningReason = "No real explanation given";
                 State.WarningDeadline = now().AddSeconds(3);
+                lockWithoutCheck = true;
             }
             else reply = r.Reply;
             Save();

@@ -45,6 +45,18 @@ public class ScheduleTests
         Assert.NotNull(Schedule.Active(c, At("2026-12-08T01:00"), new[] { wrong }));
     }
 
+    [Fact] public void W24_VetoedSleepCountsAsSmartHours()
+    {
+        var c = MonNight(); // no smart hours at all
+        Assert.False(Schedule.SmartHours(c, At("2026-12-08T01:00"), None));          // block on: the block covers it
+        Assert.True(Schedule.SmartHours(c, At("2026-12-08T01:00"), new[] { Booked() })); // vetoed: smart rules apply
+        Assert.True(Schedule.SmartHours(c, At("2026-12-07T22:45"), new[] { Booked() }));
+        Assert.False(Schedule.SmartHours(c, At("2026-12-08T07:00"), new[] { Booked() })); // after the block's end: free as usual
+        Assert.False(Schedule.SmartHours(c, At("2026-12-07T21:00"), new[] { Booked() })); // before its start too
+        var lift = new HardVeto { Night = "2026-12-07", Start = 22 * 60 + 30, Granted = At("2026-12-07T23:00"), Until = At("2026-12-07T23:45"), Scope = "Physics" };
+        Assert.False(Schedule.VetoedSleep(c, At("2026-12-07T23:30"), new[] { lift })); // a supervised lift has its own watch
+    }
+
     [Fact] public void SupervisedLift()
     {
         var c = MonNight();

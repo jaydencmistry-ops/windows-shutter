@@ -1,6 +1,6 @@
 # Weak points checklist
 
-Every bug, confusion and bypass that MacBricker had to fix, and how Windows Shutter handles it from the first build. Each item says where it lives in the code and how it's tested. **Unit** = `tests/Shutter.Core.Tests` (runs anywhere, 55 passing on 14 Dec 2026). **VM** = a step in [VM_TESTS.md](VM_TESTS.md), because it needs real Windows.
+Every bug, confusion and bypass that MacBricker had to fix, and how Windows Shutter handles it from the first build. Each item says where it lives in the code and how it's tested. **Unit** = `tests/Shutter.Core.Tests` (runs anywhere, 63 passing on 14 Dec 2026). **VM** = a step in [VM_TESTS.md](VM_TESTS.md), because it needs real Windows.
 
 Copyright (c) 2026 Jayden Mistry. All rights reserved.
 
@@ -34,6 +34,15 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 | W16 | Safe Mode | The service is registered to start in Safe Mode and Safe Mode with Networking | `Machine.RegisterSafeBoot` | VM 2.7 |
 | W17 | Switch user, lock, Win+L, Alt+Tab, Win key | Fast user switching hidden and lock disabled during a block; Win, Alt+Tab, Alt+Esc, Ctrl+Esc, Alt+F4, Ctrl+Shift+Esc swallowed. Every other account is blocked too unless exempt | `KeyboardHook`, `Machine.SetBlockPolicies` | VM 2.1 |
 | W18 | Another window pushing in front | Re-covered and brought to front every second | `BlockScreen.Tick` | VM 2.1 |
+
+## Smart block changes asked for on 14 Dec 2026 (also made in MacBricker)
+
+| # | Change | Windows Shutter | Test |
+|---|---|---|---|
+| W21 | **Final check at 0:00.** The lock used to start the moment the countdown ended, so someone who went back to work after the last check (up to 80 s earlier) still got locked. Now one last look decides: back on task pauses the warning as usual; off task, unsure, nothing in front, an error, or no answer within 12 s locks as before. The final check adds no strike and can't start a social lock. Explanations are refused while it runs; "no real effort" still locks with no final check | `SmartEngine.Tick` (final check), `CheckAsync`, `Limits.FinalCheckTimeout` | Unit `WarningRunsOutToCooldown`, `W21_*`, `TrollingLocksNow`; VM 4.11-4.13 |
+| W22 | **6 explanations a day** (was 4) | `Limits.AppealsPerDay`; the panel reads "N of 6 explanations left today" | Unit `W22_SixExplanationsADay`; VM 4.14 |
+| W23 | **Approved explanation means a fresh 5:00.** Already true on both platforms (strikes and paused time are wiped on approval); now tested and commented so it stays that way | `SmartEngine.AppealAsync` | Unit `W23_ApprovedAppealMeansAFreshFiveMinutes`; VM 4.15 |
+| W24 | **An approved sleep veto keeps smart block on.** The vetoed hours count as smart hours, with the same strikes, warning and cooldown. Supervised lifts (block-screen appeals) keep their own stricter watch. The veto is in the SYSTEM-owned vetoes file, so it survives restarts and reinstalls like before; bail still pauses smart block | `Schedule.VetoedSleep`, `Schedule.SmartHours`, `Supervisor.Tick` | Unit `W24_VetoedSleepCountsAsSmartHours`; VM 4.16-4.17 |
 
 ## Holes we can't close (said on the website)
 

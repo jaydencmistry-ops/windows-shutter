@@ -388,6 +388,17 @@ public static class Schedule
         return c.SmartRanges.Any(r => r.IsActive(sec / 60, weekday));
     }
 
+    /// A sleep block would be on now but a whole-night veto lifted it. Those hours count as smart
+    /// hours (decided 14 Dec 2026): the veto frees the PC from the sleep block, not from smart block.
+    /// A supervised lift (a block-screen appeal) isn't this: it has its own, stricter watch.
+    public static bool VetoedSleep(Config c, DateTimeOffset now, IReadOnlyList<HardVeto> vetoes) =>
+        Active(c, now, Array.Empty<HardVeto>()) != null
+        && Active(c, now, vetoes.Where(v => v.Scope == null).ToList()) == null;
+
+    /// Smart block should watch now: smart hours, or a sleep block lifted by a whole-night veto.
+    public static bool SmartHours(Config c, DateTimeOffset now, IReadOnlyList<HardVeto> vetoes) =>
+        SmartActive(c, now) || VetoedSleep(c, now, vetoes);
+
     /// The supervised lift running now, if any: a block-screen appeal that holds off a block for one task.
     public static HardVeto? SupervisedLift(Config c, DateTimeOffset now, IReadOnlyList<HardVeto> vetoes)
     {

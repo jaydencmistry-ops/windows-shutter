@@ -42,6 +42,13 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 4.8 Add `127.0.0.1 api.anthropic.com` to hosts as admin: checks count as unproductive, log says `TAMPER?` (W14).
 - [ ] 4.9 Warning panel: Dismiss shrinks it to "Locks in 4:32", Open brings it back, Explain works, a UWP app (Netflix, Xbox) is named correctly.
 - [ ] 4.10 Cooldown lock after the warning runs out.
+- [ ] 4.11 Let a warning run to 0:00 while still on Reddit: the panel says "Checking what's on screen", the log shows `FINAL CHECK` then `final check: not back on task`, and the cooldown starts (W21).
+- [ ] 4.12 Let a warning run down, and in the last 30 s switch to VS Code or a work page: at 0:00 the log shows `FINAL CHECK PRODUCTIVE`, the panel goes and no lock starts. Go back to Reddit: the warning comes back with at least 30 s (W21).
+- [ ] 4.13 Turn the network off at 0:10 left, on Reddit: at 0:00 it locks (an error never lets you off) (W21).
+- [ ] 4.14 The panel says "6 of 6 explanations left today"; after one, "5 of 6" (W22).
+- [ ] 4.15 Get a warning, wait 2 minutes, have an explanation approved. When the exception ends, go off task again: the new warning starts at 5:00, not 3:00 (W23).
+- [ ] 4.16 Book a veto for tonight's sleep block (live call). During the vetoed hours the log says `smart block watching: sleep block vetoed`, and Reddit gets a warning and a cooldown as in smart hours (W24).
+- [ ] 4.17 During those vetoed hours: restart the PC, and reinstall the MSI over the top: smart block is still watching. Bail: smart block pauses for 30 min and the log says `bail until` (W24).
 
 ## 5. Reinstall and uninstall
 - [ ] 5.1 Uninstall from Setup inside the change window: Windows is put back (Task Manager, time zone right, hosts, browser policies), the app and ProgramData are gone.
