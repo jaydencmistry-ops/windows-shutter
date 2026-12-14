@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Copyright (c) 2026 Jayden Mistry. All rights reserved. -->
+  <!-- Look and feel shared by the block screen, the monitor's panels and Setup: Paper and Ember. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Shutter.UI</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Shutter.Core\Shutter.Core.csproj" />
+  </ItemGroup>
+</Project>

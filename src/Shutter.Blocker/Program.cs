@@ -1,0 +1,163 @@
+// Copyright (c) 2026 Jayden Mistry. All rights reserved. Proprietary and confidential. Unauthorised copying, modification or distribution of this software, via any medium, is strictly prohibited.
+
+// The block screen: one window per display, topmost, re-asserted every second. Runs as SYSTEM
+// in the user's session (Task Manager can't end it for a standard user; if an admin does, the
+// service starts it again and logs the user off after 3 kills in a minute).
+// It asks the service every second whether to stay. If the service can't be reached it does NOT
+// unlock: it works the block out from schedule.conf itself and tries to start the service
+// (MacBricker weak point: a crashed helper must never mean "unlocked").
+
+using System.ServiceProcess;
+using System.Windows;
+using System.Windows.Threading;
+using Shutter.Core;
+
+namespace Shutter.Blocker;
+
+public static class Program
+{
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        var session = -1;
+        for (var i = 0; i < args.Length - 1; i++) if (args[i] == "--session") int.TryParse(args[i + 1], out session);
+        if (args.Contains("--version")) { Console.WriteLine(Updates.ThisVersion); return 0; }
+
+        // One block screen per session.
+        using var single = new Mutex(true, $@"Global\WindowsShutter.Blocker.{session}", out var first);
+        if (!first) return 0;
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var screen = new BlockScreen(session, preview: args.Contains("--preview"));
+        app.Startup += (_, _) => screen.Start();
+        return app.Run();
+    }
+}
+
+public sealed class BlockScreen
+{
+    readonly int session;
+    readonly bool preview;
+    readonly PipeClient pipe = new();
+    readonly List<CoverWindow> windows = new();
+    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    KeyboardHook? hook;
+    int misses;
+    int screens;
+    bool asking;
+
+    public BlockScreen(int session, bool preview) { this.session = session; this.preview = preview; }
+
+    public void Start()
+    {
+        hook = new KeyboardHook(OnBail);
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Application.Current.Dispatcher.BeginInvoke(Rebuild);
+        Rebuild();
+        timer.Tick += async (_, _) => await Tick();
+        timer.Start();
+        _ = Tick();
+    }
+
+    void Rebuild()
+    {
+        foreach (var w in windows) w.CloseForReal();
+        windows.Clear();
+        var mons = UI.Win32.Monitors();
+        screens = mons.Count;
+        foreach (var m in mons)
+        {
+            var w = new CoverWindow(m, primary: m == mons[0], this);
+            windows.Add(w);
+            w.Show();
+            UI.Win32.Cover(w, m.Bounds);
+        }
+    }
+
+    async Task Tick()
+    {
+        BlockStatusReply? s = null;
+        if (preview) s = PreviewStatus();
+        else
+        {
+            var r = await pipe.Call(Ops.BlockStatus, new { session }, timeout: TimeSpan.FromSeconds(3));
+            if (r is { Ok: true, Data: { } d }) { s = Json.Deserialize<BlockStatusReply>(d.ToJsonString()); misses = 0; }
+            else s = Fallback();
+        }
+        if (s == null) return;
+        if (!s.Block) { Finish(); return; }
+
+        if (UI.Win32.Monitors().Count != screens) Rebuild();
+        foreach (var w in windows)
+        {
+            w.Show(s);
+            UI.Win32.Cover(w, w.Display.Bounds); // back on top of anything that tried to cover us
+        }
+        if (!asking && windows.FirstOrDefault(w => w.Primary) is { } p) UI.Win32.SetForegroundWindow(UI.Win32.Handle(p));
+    }
+
+    /// Service unreachable: keep blocking on our own reading of the schedule. Never unlock on a miss.
+    BlockStatusReply? Fallback()
+    {
+        misses++;
+        if (misses % 5 == 1) TryStartService();
+        var cfg = Schedule.Load(Paths.Default.Config);
+        var now = DateTimeOffset.UtcNow;
+        var b = Schedule.Active(cfg, now, Array.Empty<HardVeto>());
+        // Out of the schedule but the service is down: stay up for a minute so a killed service
+        // can't be used to end a cooldown early, then let go (the service brings us back if needed).
+        if (b == null && misses < 60) return new BlockStatusReply { Block = true, Left = 60 - misses, Total = 60, Clock = Clock(cfg, now), UnlockAt = "", Cooldown = true };
+        if (b is not { } blk) return new BlockStatusReply { Block = false };
+        return new BlockStatusReply { Block = true, Left = blk.Left, Total = blk.Total, UnlockAt = Schedule.Hhmm(now.AddSeconds(blk.Left), cfg.TimeZone), Clock = Clock(cfg, now) };
+    }
+
+    static string Clock(Config cfg, DateTimeOffset now) =>
+        TimeZoneInfo.ConvertTime(now, cfg.TimeZone).ToString("HH:mm  ·  dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+
+    static void TryStartService()
+    {
+        try
+        {
+            using var sc = new ServiceController("WindowsShutter");
+            if (sc.Status is ServiceControllerStatus.Stopped) sc.Start();
+        }
+        catch { }
+    }
+
+    int previewLeft = 3600;
+    BlockStatusReply PreviewStatus() => new()
+    {
+        Block = previewLeft-- > 0, Left = previewLeft, Total = 3600, UnlockAt = DateTime.Now.AddSeconds(previewLeft).ToString("HH:mm"),
+        Clock = DateTime.Now.ToString("HH:mm  ·  dddd d MMMM"), VetoOffered = true,
+#if TEST_BUILD
+        TestBuild = true,
+#endif
+    };
+
+    public async Task Appeal(string text)
+    {
+        if (preview) return;
+        await pipe.Call(Ops.AppealVeto, new { session, text }, timeout: TimeSpan.FromSeconds(120));
+    }
+
+    public void Asking(bool on) => asking = on;
+
+    void OnBail()
+    {
+#if TEST_BUILD
+        _ = Application.Current.Dispatcher.InvokeAsync(async () =>
+        {
+            if (preview) { Finish(); return; }
+            await pipe.Call(Ops.Bail);
+            await Tick();
+        });
+#endif
+    }
+
+    void Finish()
+    {
+        timer.Stop();
+        hook?.Dispose();
+        foreach (var w in windows) w.CloseForReal();
+        Application.Current.Shutdown(0);
+    }
+}

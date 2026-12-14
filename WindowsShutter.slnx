@@ -1,7 +1,10 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Shutter.Blocker/Shutter.Blocker.csproj" />
     <Project Path="src/Shutter.Core/Shutter.Core.csproj" />
+    <Project Path="src/Shutter.Monitor/Shutter.Monitor.csproj" />
     <Project Path="src/Shutter.Service/Shutter.Service.csproj" />
+    <Project Path="src/Shutter.UI/Shutter.UI.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Shutter.Core.Tests/Shutter.Core.Tests.csproj" />

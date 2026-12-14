@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Copyright (c) 2026 Jayden Mistry. All rights reserved. -->
+  <!-- Runs as the signed-in user: reads what's on screen, shows the warning and notice panels.
+       It decides nothing: the service judges, counts strikes and locks. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>Shutter.Monitor</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Shutter.UI\Shutter.UI.csproj" />
+  </ItemGroup>
+</Project>
