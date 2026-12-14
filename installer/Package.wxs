@@ -35,7 +35,6 @@
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="Windows Shutter" />
     </StandardDirectory>
-    <StandardDirectory Id="ProgramMenuFolder" />
 
     <Feature Id="Main" Title="Windows Shutter" Level="1">
       <ComponentGroupRef Id="AppFiles" />
@@ -55,13 +54,13 @@
       </Component>
     </DirectoryRef>
 
-    <DirectoryRef Id="ProgramMenuFolder">
+    <StandardDirectory Id="ProgramMenuFolder">
       <Component Id="StartMenu" Guid="0B6E9A2C-6D44-4F5B-8E7A-2B1C4F9E7D10">
         <Shortcut Id="SetupShortcut" Name="Windows Shutter (Beta)" Description="Schedule, smart block and settings"
                   Target="[INSTALLFOLDER]Shutter.Setup.exe" WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKLM" Key="SOFTWARE\WindowsShutter\Install" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
       </Component>
-    </DirectoryRef>
+    </StandardDirectory>
 
     <!-- Open Setup after install (onboarding). -->
     <CustomAction Id="OpenSetup" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]Shutter.Setup.exe&quot;" Return="asyncNoWait" Impersonate="yes" Execute="immediate" />
