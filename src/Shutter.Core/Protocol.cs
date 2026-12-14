@@ -120,6 +120,9 @@ public sealed class StatusReply
     public WindowsRelease? Latest { get; set; }
     public string UserSid { get; set; } = "";
     public bool CallerIsAdmin { get; set; }
+    /// The signed-in account is in Administrators (strict mode wants a Standard account).
+    public bool AccountIsAdmin { get; set; }
+    public string Mode { get; set; } = "strict";
 }
 
 public sealed class AdminAccount

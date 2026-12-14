@@ -85,6 +85,7 @@ sealed class CoverWindow : Window
         var root = new Grid();
         root.Children.Add(middle); root.Children.Add(clock); root.Children.Add(note); root.Children.Add(stamp);
         Content = root;
+        KeyDown += (_, e) => { if (e.Key == Key.Escape) owner.Escape(); };
     }
 
     public void Show(BlockStatusReply s)

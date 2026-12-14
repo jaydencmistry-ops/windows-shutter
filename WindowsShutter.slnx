@@ -4,6 +4,7 @@
     <Project Path="src/Shutter.Core/Shutter.Core.csproj" />
     <Project Path="src/Shutter.Monitor/Shutter.Monitor.csproj" />
     <Project Path="src/Shutter.Service/Shutter.Service.csproj" />
+    <Project Path="src/Shutter.Setup/Shutter.Setup.csproj" />
     <Project Path="src/Shutter.UI/Shutter.UI.csproj" />
   </Folder>
   <Folder Name="/tests/">

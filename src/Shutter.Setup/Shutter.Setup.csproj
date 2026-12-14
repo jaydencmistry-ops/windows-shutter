@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Copyright (c) 2026 Jayden Mistry. All rights reserved. -->
+  <!-- Windows Shutter Setup: the settings app. Runs as the user; anything that needs an admin
+       relaunches itself elevated for that one call (UAC asks for the admin password). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>Shutter.Setup</AssemblyName>
+    <Product>Windows Shutter (Beta)</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Shutter.UI\Shutter.UI.csproj" />
+  </ItemGroup>
+</Project>

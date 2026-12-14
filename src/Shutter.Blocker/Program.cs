@@ -50,7 +50,7 @@ public sealed class BlockScreen
 
     public void Start()
     {
-        hook = new KeyboardHook(OnBail);
+        if (!preview) hook = new KeyboardHook(OnBail); // a preview leaves the keyboard alone
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Application.Current.Dispatcher.BeginInvoke(Rebuild);
         Rebuild();
         timer.Tick += async (_, _) => await Tick();
@@ -123,10 +123,10 @@ public sealed class BlockScreen
         catch { }
     }
 
-    int previewLeft = 3600;
+    int previewLeft = 15; // Setup's Preview: 15 seconds, then it closes
     BlockStatusReply PreviewStatus() => new()
     {
-        Block = previewLeft-- > 0, Left = previewLeft, Total = 3600, UnlockAt = DateTime.Now.AddSeconds(previewLeft).ToString("HH:mm"),
+        Block = previewLeft-- > 0, Left = previewLeft, Total = 15, UnlockAt = DateTime.Now.AddSeconds(previewLeft).ToString("HH:mm"),
         Clock = DateTime.Now.ToString("HH:mm  ·  dddd d MMMM"), VetoOffered = true,
 #if TEST_BUILD
         TestBuild = true,
@@ -140,6 +140,7 @@ public sealed class BlockScreen
     }
 
     public void Asking(bool on) => asking = on;
+    public void Escape() { if (preview) Finish(); }
 
     void OnBail()
     {

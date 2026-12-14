@@ -30,6 +30,12 @@ public static class Updates
 {
     public const string VersionUrl = "https://macbricker.co.uk/version.json";
 
+    /// Beta testing version (14 Dec 2026): shown in About, the installer name, the block screen
+    /// note and the version string. Flip to false for the first public release.
+    public const bool Beta = true;
+    public static string DisplayVersion => Beta ? $"{ThisVersion} beta" : ThisVersion;
+    public static string ProductName => Beta ? "Windows Shutter (Beta)" : "Windows Shutter";
+
     public static string ThisVersion =>
         typeof(Updates).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "0";
 

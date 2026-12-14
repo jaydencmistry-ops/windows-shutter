@@ -333,7 +333,14 @@ sealed partial class Supervisor
             Latest = latest,
             UserSid = sid,
             CallerIsAdmin = c.ElevatedAdmin,
+            AccountIsAdmin = SafeIsAdmin(sid),
+            Mode = config.Mode.ToString().ToLowerInvariant(),
         };
+    }
+
+    static bool SafeIsAdmin(string sid)
+    {
+        try { return Native.LocalAdmins().Any(a => string.Equals(a.Sid, sid, StringComparison.OrdinalIgnoreCase)); } catch { return false; }
     }
 
     /// Authorised uninstall: put Windows back, then remove the MSI as SYSTEM.
