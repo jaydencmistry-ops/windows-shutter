@@ -31,6 +31,10 @@ sealed class SessionState(int id, string sid)
     public string? VetoReply;
     public bool VetoBusy;
     public DateTimeOffset LastBlockerLaunch = DateTimeOffset.MinValue;
+    public DateTimeOffset LastMonitorLaunch = DateTimeOffset.MinValue;
+    public DateTimeOffset LastMonitorTick = DateTimeOffset.MinValue;
+    /// An Activity or Appeal call is waiting on the AI: the monitor is quiet for a reason.
+    public bool MonitorBusy;
 }
 
 sealed partial class Supervisor
@@ -202,7 +206,18 @@ sealed partial class Supervisor
                 st.BlockerDeaths.Clear();
             }
             // Monitor: as the user, always (it shows notices too); only its deaths during smart hours escalate.
+            // A suspended or hung monitor (the Mac's `kill -STOP` route) is alive but silent: kill it,
+            // count it as a death, and start a fresh one.
+            if (st.SmartMustRun && !st.MonitorBusy && st.Monitor is { HasExited: false } mon && Guard.Stalled(st.LastMonitorTick, st.LastMonitorLaunch, Now))
+            {
+                Record(TamperKinds.MonitorKilled, $"monitor stopped answering (suspended or hung), session {st.Id}");
+                try { mon.Kill(); mon.WaitForExit(2000); } catch { }
+                st.MonitorDeaths.Add(Now);
+                mon.Dispose(); st.Monitor = null;
+            }
+            var hadMonitor = st.Monitor is { HasExited: false };
             Keep(st, ref st.Monitor, st.MonitorDeaths, "Shutter.Monitor.exe", "", asSystem: false, TamperKinds.MonitorKilled, escalate: st.SmartMustRun);
+            if (!hadMonitor && st.Monitor != null) st.LastMonitorLaunch = Now;
 
             if (ticks % 60 == 30)
             {
@@ -238,23 +253,18 @@ sealed partial class Supervisor
     void Keep(SessionState st, ref Process? p, List<DateTimeOffset> deaths, string exe, string args, bool asSystem, string tamperKind, bool escalate = true)
     {
         if (p is { HasExited: false }) return;
+        int? code = null;
         if (p != null)
         {
-            var code = SafeExitCode(p);
+            code = SafeExitCode(p);
             p.Dispose();
             p = null;
             // Exit code 0 = it closed itself (block over). Anything else = killed or crashed.
-            if (code != 0 && escalate)
-            {
-                deaths.Add(Now);
-                Record(tamperKind, $"session {st.Id}, exit code {code}");
-            }
+            if (code != 0 && escalate) Record(tamperKind, $"session {st.Id}, exit code {code}");
         }
-        deaths.RemoveAll(d => Now - d > TimeSpan.FromMinutes(1));
-        if (escalate && deaths.Count >= Limits.MaxMisses)
+        if (Guard.NoteDeath(deaths, Now, code, escalate))
         {
             Record(TamperKinds.LoggedOut, $"{exe} kept dying; signing out session {st.Id}");
-            deaths.Clear();
             Native.WTSLogoffSession(IntPtr.Zero, st.Id, false);
             return;
         }
@@ -275,9 +285,8 @@ sealed partial class Supervisor
     void EveryMinute()
     {
         // Clock: wall time should move with the monotonic clock. A jump of over 2 minutes is a change.
-        var expected = monoBase + mono.Elapsed;
-        if ((Now - expected).Duration() > TimeSpan.FromMinutes(2))
-            Record(TamperKinds.ClockChanged, $"clock moved by {(Now - expected).TotalMinutes:0} minutes");
+        if (Guard.ClockJump(Now, monoBase + mono.Elapsed) is { } jump)
+            Record(TamperKinds.ClockChanged, $"clock moved by {jump:0} minutes");
         monoBase = Now; mono.Restart();
         var z = Machine.ZoneId();
         if (z != zoneId) { Record(TamperKinds.ZoneChanged, $"{zoneId} to {z}{(config.PinnedTimeZone != null ? " (schedule is pinned, blocks didn't move)" : "")}"); zoneId = z; }

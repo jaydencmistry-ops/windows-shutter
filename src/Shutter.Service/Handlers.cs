@@ -32,6 +32,7 @@ sealed partial class Supervisor
             case Ops.MonitorTick:
             {
                 if (st == null || st.Monitor?.Id != c.Pid) return Response.Fail("Not the monitor.");
+                st.LastMonitorTick = Now;
                 var e = User(st.Sid).Engine;
                 var reply = new MonitorTickReply
                 {
@@ -49,13 +50,17 @@ sealed partial class Supervisor
                 if (!st.NeedActivity) return Response.With(null);
                 st.NeedActivity = false;
                 var a = r.Args?["activity"] is JsonNode n ? Json.Deserialize<Shutter.Core.Activity>(n.ToJsonString()) : null;
-                await User(st.Sid).Engine.CheckAsync(a, config);
+                st.MonitorBusy = true;
+                try { await User(st.Sid).Engine.CheckAsync(a, config); }
+                finally { st.MonitorBusy = false; st.LastMonitorTick = Now; }
                 return Response.With(null);
             }
             case Ops.Appeal:
             {
                 if (st == null || st.Monitor?.Id != c.Pid) return Response.Fail("Not the monitor.");
-                await User(st.Sid).Engine.AppealAsync(r.Str("text", 1000) ?? "", config);
+                st.MonitorBusy = true;
+                try { await User(st.Sid).Engine.AppealAsync(r.Str("text", 1000) ?? "", config); }
+                finally { st.MonitorBusy = false; st.LastMonitorTick = Now; }
                 return Response.With(null);
             }
 

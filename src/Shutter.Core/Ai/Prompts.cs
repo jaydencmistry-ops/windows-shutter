@@ -81,7 +81,7 @@ public static class Prompts
             user += $"\nTheir first message, and your reply asking for more:\n<explanation>\n{earlier.Explanation}\n</explanation>\nYour reply: {earlier.Reply}\n\nThis is their answer, the last message for this explanation. Decide now; follow_up must be false.\n";
         user += $"\n<explanation>\n{explanation}\n</explanation>";
         var schema = Schema(("approved", Bool()), ("minutes", Int()), ("scope", Str()), ("reply", Str()), ("follow_up", Bool()), ("lock_now", Bool()));
-        var o = await ai.AskAsync(key, new AiRequest(Models.Sonnet, "appeal", system, user, schema, "low") { ServerFallback = true }, ct);
+        var o = await ai.AskAsync(key, new AiRequest(Models.Haiku, "appeal", system, user, schema, "high"), ct);
         var approved = o["approved"]?.GetValue<bool>() ?? throw new AiException(AiErrorKind.BadReply);
         var minutes = Math.Clamp(o["minutes"]?.GetValue<int>() ?? 15, 5, negotiation == Negotiation.Strict ? 30 : 60);
         var lockNow = !approved && o["lock_now"]?.GetValue<bool>() == true;
@@ -160,7 +160,7 @@ public static class Prompts
         var user = $"Now: {TimeZoneInfo.ConvertTime(now, tz).ToString("dddd d MMMM yyyy, HH:mm", gb)}\nStudent's goals: {Goals(config.Goals, "schoolwork and study")}\nSleep blocks that can be lifted (id, then when):\n{list}\n\n<request>\n{text}\n</request>";
         var schema = Schema(("approved", Bool()), ("block", Enum(options.Select(o => o.Id).Append("none").ToArray())),
             ("reason", Str()), ("reply", Str()), ("minutes", Int()), ("scope", Str()));
-        var o = await ai.AskAsync(key, new AiRequest(Models.Opus, "veto", system, user, schema, "high") { ServerFallback = true }, ct);
+        var o = await ai.AskAsync(key, new AiRequest(Models.Sonnet, "veto", system, user, schema, "high") { ServerFallback = true }, ct);
         var reply = o["reply"]?.GetValue<string>() ?? "";
         var id = o["block"]?.GetValue<string>();
         var occ = options.FirstOrDefault(x => x.Id == id);

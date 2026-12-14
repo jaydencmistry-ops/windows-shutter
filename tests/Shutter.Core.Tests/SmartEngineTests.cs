@@ -108,13 +108,16 @@ public class SmartEngineTests
         Assert.Contains("Chrome, Edge and Opera", e.State.WarningReason);
     }
 
-    [Fact] public async Task AlwaysFineCostsNothingAndLogsNothing()
+    // W4: always-fine apps cost nothing and log one line a day, so a quiet log isn't a mystery.
+    [Fact] public async Task AlwaysFineCostsNothingAndLogsOnceADay()
     {
         var h = new FakeHost();
         var e = Make(h);
         await Check(e, Code);
+        await Check(e, Code);
         Assert.Equal(0, h.Calls);
-        Assert.Empty(h.Lines);
+        Assert.Single(h.Lines);
+        Assert.Contains("always fine", h.Lines[0]);
     }
 
     [Theory]

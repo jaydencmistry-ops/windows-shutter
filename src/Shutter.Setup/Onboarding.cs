@@ -95,7 +95,7 @@ public sealed partial class MainWindow
                 s.Margin = new Thickness(0, 30, 0, 0);
                 s.Children.Add(new Border { Width = 76, Height = 76, Background = C.B(C.T.T1), HorizontalAlignment = HorizontalAlignment.Left, Child = new TextBlock { Text = "WS", FontSize = 30, FontWeight = FontWeights.Bold, Foreground = C.B(C.T.Bg), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }, Margin = new Thickness(0, 0, 0, 24) });
                 s.Children.Add(C.Text("Screen time you can't cheat.", 48, 600));
-                var l = C.Text("Windows Shutter locks your PC overnight, and can have Claude keep you on task during the day.", 16, 400, C.T.T2);
+                var l = C.Text("Windows Shutter locks your PC overnight, and can have AI keep you on task during the day.", 16, 400, C.T.T2);
                 l.Margin = new Thickness(0, 14, 0, 0); s.Children.Add(l);
                 if (Updates.Beta)
                 {
@@ -108,8 +108,8 @@ public sealed partial class MainWindow
                 Heading(s, "Three parts. Only the first is required.", "Change any of it later, in your change window.");
                 var g = new UniformGrid4(3);
                 g.Children.Add(Tile("Sleep block", "Your screen is covered at night. No arguing with it.", C.T.Sleep));
-                g.Children.Add(Tile("Smart block", "Claude checks your screen once a minute and warns you if you drift. Use Chrome, Edge or Opera during smart hours.", C.T.Smart));
-                g.Children.Add(Tile("Time off", "Ask Claude for time off. It decides if the reason is fair.", C.T.Free));
+                g.Children.Add(Tile("Smart block", "AI checks your screen once a minute and warns you if you drift. Use Chrome, Edge or Opera during smart hours.", C.T.Smart));
+                g.Children.Add(Tile("Time off", "Ask the AI for time off. It decides if the reason is fair.", C.T.Free));
                 s.Children.Add(g);
                 break;
             }

@@ -104,6 +104,9 @@ public sealed class SmartEngine
     public Notice? NextNotice() => notices.Count > 0 ? notices.Dequeue() : null;
     public void Notify(Notice n) => notices.Enqueue(n);
 
+    readonly HashSet<string> alwaysFineSeen = new(StringComparer.OrdinalIgnoreCase);
+    string alwaysFineDay = "";
+
     public PanelSnapshot Panel()
     {
         var left = State.WarningDeadline is { } d ? (int)Math.Ceiling((d - now()).TotalSeconds) : 0;
@@ -220,7 +223,16 @@ public sealed class SmartEngine
         if (a == null) return;
         a = a.Trimmed();
         LastActivity = a;
-        if (AlwaysFine.Exes.Contains(a.Exe)) { Record(Verdict.Productive, "", a, false); return; } // logs nothing (W4)
+        if (AlwaysFine.Exes.Contains(a.Exe))
+        {
+            // W4: on the Mac these logged nothing, which read as "smart block isn't working".
+            // Now: one line per app per day, never an API call.
+            var day = Schedule.DayString(now(), tz);
+            if (alwaysFineDay != day) { alwaysFineDay = day; alwaysFineSeen.Clear(); }
+            if (alwaysFineSeen.Add(a.Exe)) host.Log($"not checked, always fine: {a.App} ({a.Exe}). Logged once a day.");
+            Record(Verdict.Productive, "", a, false);
+            return;
+        }
         if (!Browsers.IsSupported(a.Exe) && (a.UnsupportedBrowser || Browsers.IsKnownUnsupported(a.Exe)))
         {
             // Decided 14 Dec: any other browser counts as unproductive during smart hours.

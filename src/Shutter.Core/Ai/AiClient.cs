@@ -38,8 +38,10 @@ public static class Keys
 
 public static class Models
 {
-    // The same models and jobs as the Mac app today. TODO.md plans veto -> Sonnet (high) and
-    // explanations -> Haiku (high); change both apps together, from here and Smart.swift.
+    // MacBricker TODO.md "Next release", done here first (14 Dec 2026), still open for the Mac:
+    // veto on Sonnet at high effort (was Opus; tested 51/51, half the cost) and explanation
+    // judging on Haiku at high effort (was Sonnet low; 66/66, about a tenth of the cost).
+    // Haiku has no server-side refusal fallback, so a refusal shows up as BadReply.
     public const string Haiku = "claude-haiku-5-5";
     public const string Sonnet = "claude-sonnet-5-5";
     public const string Opus = "claude-opus-5-5";
@@ -47,6 +49,17 @@ public static class Models
     /// The OpenAI model standing in for each Claude model (same tiers).
     public static string OpenAIFor(string claudeModel) =>
         claudeModel.Contains("haiku") ? "gpt-6-luna" : claudeModel.Contains("opus") ? "gpt-6.3-astra" : "gpt-6.2-sol";
+
+    /// TODO.md "Pick the GPT models per feature": chosen per job, not only by tier, so one can
+    /// change without the others. Untested with live calls (needs Jayden's OK and a cost estimate).
+    public static readonly IReadOnlyDictionary<string, string> OpenAIByPurpose = new Dictionary<string, string>
+    {
+        ["check"] = "gpt-6-luna",
+        ["free"] = "gpt-6-luna",
+        ["appeal"] = "gpt-6-luna",
+        ["veto"] = "gpt-6.2-sol",
+    };
+    public static string OpenAIFor(AiRequest r) => OpenAIByPurpose.TryGetValue(r.Purpose, out var m) ? m : OpenAIFor(r.Model);
 }
 
 public sealed record AiRequest(string Model, string Purpose, string System, string User, JsonObject Schema, string Effort)
@@ -131,7 +144,7 @@ public sealed class AiClient(HttpMessageHandler? handler = null)
     {
         var body = new JsonObject
         {
-            ["model"] = Models.OpenAIFor(r.Model),
+            ["model"] = Models.OpenAIFor(r),
             ["instructions"] = r.System,
             ["input"] = r.User,
             ["max_output_tokens"] = 4096,
@@ -159,7 +172,7 @@ public sealed class AiClient(HttpMessageHandler? handler = null)
             default: throw new AiException(AiErrorKind.Unavailable, apiMessage);
         }
         if (json!["usage"] is JsonObject u)
-            OnUsage?.Invoke(json["model"]?.GetValue<string>() ?? Models.OpenAIFor(r.Model), r.Purpose,
+            OnUsage?.Invoke(json["model"]?.GetValue<string>() ?? Models.OpenAIFor(r), r.Purpose,
                 u["input_tokens"]?.GetValue<long>() ?? 0, u["output_tokens"]?.GetValue<long>() ?? 0);
         var content = (json["output"] as JsonArray)?.OfType<JsonObject>()
             .Where(o => o["type"]?.GetValue<string>() == "message")

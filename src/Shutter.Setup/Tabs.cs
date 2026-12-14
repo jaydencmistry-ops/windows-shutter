@@ -247,7 +247,7 @@ public sealed partial class MainWindow
         var locked = m.Locked;
         var s = new StackPanel();
         var intro = C.Text(m.SmartRows.Count == 0 ? "Off. Add smart hours on the Schedule tab."
-            : "Claude checks your screen about once a minute. Off task: a 5 minute warning, then a 10 minute lock. Only Chrome, Edge and Opera can be checked; any other browser counts as off task during smart hours.", 13, 400, C.T.T2);
+            : "AI checks your screen about once a minute. Off task: a 5 minute warning, then a 10 minute lock. Only Chrome, Edge and Opera can be checked; any other browser counts as off task during smart hours.", 13, 400, C.T.T2);
         var (goalsBox, _) = C.Field("e.g. A-level maths and physics", m.Goals, v => { m.Goals = v; m.Validate(); UpdateFooter(); }, multiline: true, enabled: !locked);
         var keyLabel = new DockPanel();
         var help = C.Link("How to get one", ShowKeyHelp);
@@ -284,7 +284,7 @@ public sealed partial class MainWindow
     FrameworkElement SavedList()
     {
         var cats = m.S?.Categories ?? new();
-        if (cats.Count == 0) return C.Text("Nothing saved yet. Apps and sites Claude has judged show here, so you can correct them.", 13, 400, C.T.T2);
+        if (cats.Count == 0) return C.Text("Nothing saved yet. Apps and sites the AI has judged show here, so you can correct them.", 13, 400, C.T.T2);
         var s = new StackPanel();
         foreach (var c in cats.Take(200))
         {
