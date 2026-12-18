@@ -22,7 +22,10 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 2.6 With the service killed and not yet restarted, the block screen stays up (W13).
 - [ ] 2.7 Reboot into Safe Mode and Safe Mode with Networking during a block: blocked (W16).
 - [ ] 2.8 Appeal from the block screen: the box takes typing, the reply shows, the block lifts if approved.
-- [ ] 2.9 Test build: Ctrl+Alt+Win+B bails, the note on the block screen says BETA TEST BUILD.
+- [ ] 2.9 Test build: Ctrl+Alt+Win+B bails, the note on the block screen says BETA TEST BUILD. Try it with the keys pressed in different orders (Win first, Ctrl first) and with left and right Ctrl/Alt. The log says `bail (shortcut)` (W25).
+- [ ] 2.10 Leave the block screen up for 2 minutes while typing in the Appeal box, then Ctrl+Alt+Win+B: still bails, and Win still opens nothing before that (hook not dropped) (W25).
+- [ ] 2.11 Click Bail under the note at the top left: bails, and the log says `bail (button)`. With Testing mode off: no Bail link, no hint, and the shortcut does nothing (W25).
+- [ ] 2.12 Ctrl+Alt+Del during a block: Task Manager, Lock and Switch user are missing; Cancel brings the block screen straight back on top. Sign out, sign back in: the block is back within seconds.
 
 ## 3. Settings lock, clock, time zone
 - [ ] 3.1 Outside the change window, Save is disabled and the Locked banner shows; forcing a save via the pipe is refused (W2).

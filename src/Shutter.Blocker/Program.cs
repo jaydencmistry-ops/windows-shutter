@@ -142,14 +142,31 @@ public sealed class BlockScreen
     public void Asking(bool on) => asking = on;
     public void Escape() { if (preview) Finish(); }
 
-    void OnBail()
+    void OnBail() => Bail("shortcut");
+
+#if TEST_BUILD
+    bool bailing;
+#endif
+    /// Test builds: the shortcut (from the hook thread) or the on-screen Bail button. Says what is
+    /// happening on every cover, and why if the service says no, so a press is never silent (W25).
+    public void Bail(string via)
     {
 #if TEST_BUILD
         _ = Application.Current.Dispatcher.InvokeAsync(async () =>
         {
             if (preview) { Finish(); return; }
-            await pipe.Call(Ops.Bail);
-            await Tick();
+            if (bailing) return;
+            bailing = true;
+            try
+            {
+                foreach (var w in windows) w.BailNote("Bailing…");
+                var r = await pipe.Call(Ops.Bail, new { via });
+                var msg = r == null ? "Bail failed: the Windows Shutter service didn't answer. Try again in a few seconds."
+                    : !r.Ok ? $"Bail refused: {r.Error}" : null;
+                foreach (var w in windows) w.BailNote(msg);
+                await Tick();
+            }
+            finally { bailing = false; }
         });
 #endif
     }

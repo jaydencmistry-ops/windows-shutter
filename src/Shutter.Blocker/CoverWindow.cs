@@ -22,7 +22,9 @@ sealed class CoverWindow : Window
     readonly BlockScreen owner;
     bool closing;
 
-    readonly TextBlock headline, countdown, unlocks, clock, note, reply, tamper;
+    readonly TextBlock headline, countdown, unlocks, clock, note, reply, tamper, bailNote;
+    readonly Button bailLink;
+    string? bailMessage;
     readonly Border barFill;
     readonly Grid bar;
     readonly Button appealLink;
@@ -78,12 +80,21 @@ sealed class CoverWindow : Window
         clock.HorizontalAlignment = HorizontalAlignment.Center; clock.VerticalAlignment = VerticalAlignment.Bottom;
         clock.Margin = new Thickness(0, 0, 0, 34);
         note = Ui.Text("", 10, T.Ink(0.30), 600, wrap: false);
-        note.HorizontalAlignment = HorizontalAlignment.Left; note.VerticalAlignment = VerticalAlignment.Top; note.Margin = new Thickness(24, 22, 0, 0);
+        // Test installs only: a clickable Bail next to the shortcut hint, for keyboards where
+        // Ctrl+Alt+Win+B can't be pressed (Win lock on gaming keyboards, some remote desktops) (W25).
+        bailLink = Ui.Link(T, "Bail", T.Ink(0.55), 11, () => owner.Bail("button"));
+        bailLink.Visibility = Visibility.Collapsed;
+        bailLink.Margin = new Thickness(0, 0, 0, 0);
+        bailNote = Ui.Text("", 11, T.Ink(0.55), wrap: false);
+        bailNote.Visibility = Visibility.Collapsed;
+        var top = Ui.V(6, note, bailLink, bailNote);
+        top.HorizontalAlignment = HorizontalAlignment.Left; top.VerticalAlignment = VerticalAlignment.Top; top.Margin = new Thickness(24, 22, 0, 0);
+        note.HorizontalAlignment = HorizontalAlignment.Left; bailLink.HorizontalAlignment = HorizontalAlignment.Left; bailNote.HorizontalAlignment = HorizontalAlignment.Left;
         var stamp = Ui.Stamp(T.Ink(0.40), T.Ink(0.25));
         stamp.Margin = new Thickness(0, 20, 24, 0);
 
         var root = new Grid();
-        root.Children.Add(middle); root.Children.Add(clock); root.Children.Add(note); root.Children.Add(stamp);
+        root.Children.Add(middle); root.Children.Add(clock); root.Children.Add(top); root.Children.Add(stamp);
         Content = root;
         KeyDown += (_, e) => { if (e.Key == Key.Escape) owner.Escape(); };
     }
@@ -102,6 +113,17 @@ sealed class CoverWindow : Window
         if (s.VetoReply != null) reply.Text = s.VetoReply;
         send.IsEnabled = !s.VetoBusy; appealField.IsEnabled = !s.VetoBusy && s.VetoOffered;
         note.Text = s.TestBuild ? "BETA TEST BUILD · CTRL+ALT+WIN+B TO BAIL" : "";
+        bailLink.Visibility = s.TestBuild ? Visibility.Visible : Visibility.Collapsed;
+        bailNote.Text = bailMessage ?? "";
+        bailNote.Visibility = bailMessage != null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// What the last bail press did ("Bailing…", or why it was refused). Null clears it.
+    public void BailNote(string? text)
+    {
+        bailMessage = text;
+        bailNote.Text = text ?? "";
+        bailNote.Visibility = text != null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     static string Format(int left)

@@ -85,12 +85,17 @@ sealed partial class Supervisor
             }
             case Ops.Bail:
             {
-                if (!TestInstall) return Response.Fail("Bail is only in test builds.");
                 var sid = c.IsSystem && st != null ? st.Sid : c.Sid;
+                var via = r.Str("via", 20) is "shortcut" or "button" ? r.Str("via", 20) : "Setup";
+                if (!TestInstall)
+                {
+                    User(sid).Log($"bail refused ({via}): Testing mode is off on this install");
+                    return Response.Fail("Testing mode is off on this install. Turn it on in Setup, then Save.");
+                }
                 Bail(sid);
                 var u = User(sid);
                 if (u.Engine.CooldownUntil != null || u.Engine.State.WarningDeadline != null) { u.Log("bailed (test build)"); u.Engine.ClearAll(); }
-                u.Log($"bail: blocks paused and settings open for {Limits.BailUnlockMinutes} minutes");
+                u.Log($"bail ({via}): blocks paused and settings open for {Limits.BailUnlockMinutes} minutes");
                 return Response.With(null);
             }
 
