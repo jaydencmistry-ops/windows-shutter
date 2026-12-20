@@ -35,6 +35,8 @@ sealed class MonitorApp
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     WarningPanel? warning;
     NoticePanel? notice;
+    PreSleepPanel? preSleep;
+    string? preSleepDismissed, preSleepToasted;
     readonly Queue<Notice> notices = new();
     bool ticking;
     DateTimeOffset lastRedirect;
@@ -63,6 +65,7 @@ sealed class MonitorApp
         {
             var r = await pipe.Get<MonitorTickReply>(Ops.MonitorTick, timeout: TimeSpan.FromSeconds(5));
             if (r == null) { CloseWarning(); return; } // the service is restarting; it starts a fresh monitor if needed
+            ShowPreSleep(r.PreSleep);
             if (r.NeedActivity)
             {
                 var a = ActivityReader.Read();
@@ -90,6 +93,29 @@ sealed class MonitorApp
     }
 
     void CloseWarning() { warning?.Close(); warning = null; }
+
+    /// The 5-minute sleep block warning: once per block (a dismissed one stays dismissed), gone
+    /// as soon as the service stops sending it (block started, schedule changed, vetoed, bailed).
+    void ShowPreSleep(PreSleepWarning? w)
+    {
+        if (w == null || w.Id == preSleepDismissed || w.LeftSeconds <= 0)
+        {
+            preSleep?.Close(); preSleep = null;
+            return;
+        }
+        if (preSleep != null && preSleep.Id != w.Id) { preSleep.Close(); preSleep = null; }
+        if (preSleep != null) return;
+        preSleep = new PreSleepPanel(Theme.For("system"), w);
+        preSleep.Dismissed += () => { preSleepDismissed = w.Id; preSleep = null; };
+        preSleep.Show();
+        preSleep.PlaceTopCentre();
+        if (preSleepToasted != w.Id)
+        {
+            preSleepToasted = w.Id;
+            var mins = Math.Max(1, (int)Math.Ceiling(w.LeftSeconds / 60.0));
+            Toast.Show($"Sleep block in {mins} minute{(mins == 1 ? "" : "s")}", $"Your PC locks at {w.StartsText}. Save your work and shut down now.");
+        }
+    }
 
     void ShowNotice()
     {

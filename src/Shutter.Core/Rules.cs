@@ -11,6 +11,8 @@ public static class Limits
 {
     // Bail (test builds only)
     public const int BailUnlockMinutes = 30;
+    // Windows only: warn this long before a sleep block starts, so the PC can be shut down first
+    public const int PreSleepWarningMinutes = 5;
     // Free time: pauses smart block only; hard blocks still apply
     public const int FreeTimeLeadMinutes = 60;
     public const int FreeTimeMaxHours = 12;

@@ -35,6 +35,8 @@ sealed class SessionState(int id, string sid)
     public DateTimeOffset LastMonitorTick = DateTimeOffset.MinValue;
     /// An Activity or Appeal call is waiting on the AI: the monitor is quiet for a reason.
     public bool MonitorBusy;
+    /// The sleep block whose 5-minute warning is already in the log (once per block).
+    public string? PreSleepLogged;
 }
 
 sealed partial class Supervisor

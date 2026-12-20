@@ -200,3 +200,85 @@ sealed class NoticePanel : Panel
         Content = Box(stack);
     }
 }
+
+/// Windows Shutter only (20 Dec 2026): 5 minutes before a sleep block, so the PC can be shut down
+/// properly instead of being locked mid-task. Top centre of the main display, above everything,
+/// without taking focus. Counts down on its own clock (the service tick can be slow during an AI
+/// check). Dismiss hides it for this block only; the block still starts on time either way.
+sealed class PreSleepPanel : Panel
+{
+    public readonly string Id;
+    public event Action? Dismissed;
+    readonly DateTimeOffset startsAt;
+    readonly TextBlock countdown, body;
+    readonly Button shutDown;
+    readonly System.Windows.Threading.DispatcherTimer clock = new() { Interval = TimeSpan.FromMilliseconds(250) };
+
+    public PreSleepPanel(Theme t, PreSleepWarning w) : base(t, 400)
+    {
+        Id = w.Id;
+        startsAt = w.StartsAt;
+        var title = Ui.Text("Sleep block soon", 18, Theme.B(t.T1), 600, wrap: false);
+        countdown = Ui.Text("", 18, Theme.B(t.T1), 300, wrap: false, mono: true);
+        countdown.HorizontalAlignment = HorizontalAlignment.Right;
+        var top = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(countdown, Dock.Right);
+        top.Children.Add(countdown); top.Children.Add(title);
+
+        body = Ui.Text($"Your PC locks at {w.StartsText} until {w.EndsText}. Save your work and shut down now, or it locks wherever you are.", 13, Theme.B(t.T2));
+
+        shutDown = Ui.Pill(t, "Shut down now", primary: true, click: ShutDown);
+        var dismiss = Ui.Link(t, "Dismiss", Theme.B(t.T2), 12, () => { Close(); Dismissed?.Invoke(); });
+        dismiss.FontWeight = Theme.W(500);
+        dismiss.VerticalAlignment = VerticalAlignment.Center;
+        var note = Ui.Text("Open apps will ask you to save first.", 11, Theme.B(t.T3));
+        note.VerticalAlignment = VerticalAlignment.Center;
+        var row = new DockPanel();
+        DockPanel.SetDock(shutDown, Dock.Right); DockPanel.SetDock(dismiss, Dock.Right);
+        dismiss.Margin = new Thickness(0, 0, 14, 0);
+        row.Children.Add(shutDown); row.Children.Add(dismiss); row.Children.Add(note);
+
+        var stack = new StackPanel { Margin = new Thickness(20, 18, 20, 16) };
+        stack.Children.Add(top);
+        body.Margin = new Thickness(0, 6, 0, 0); stack.Children.Add(body);
+        row.Margin = new Thickness(0, 14, 0, 0); stack.Children.Add(row);
+        Content = Box(stack);
+
+        clock.Tick += (_, _) => Tick();
+        clock.Start();
+        Tick();
+        Closed += (_, _) => clock.Stop();
+    }
+
+    void Tick()
+    {
+        var left = (int)Math.Ceiling((startsAt - DateTimeOffset.UtcNow).TotalSeconds);
+        countdown.Text = left > 0 ? Schedule.FormatDuration(left) : "Locking";
+    }
+
+    /// A normal Windows shutdown (no /f): apps with unsaved work can still ask to save.
+    void ShutDown()
+    {
+        shutDown.IsEnabled = false;
+        shutDown.Content = "Shutting down…";
+        try
+        {
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown.exe", "/s /t 0") { UseShellExecute = false, CreateNoWindow = true });
+        }
+        catch
+        {
+            shutDown.IsEnabled = true;
+            shutDown.Content = "Shut down now";
+            body.Text = "Windows didn't start the shutdown. Use Start, Power, Shut down instead.";
+        }
+    }
+
+    /// Top centre of the main display's work area.
+    public void PlaceTopCentre()
+    {
+        var wa = SystemParameters.WorkArea;
+        UpdateLayout();
+        Left = wa.Left + (wa.Width - ActualWidth) / 2;
+        Top = wa.Top + 16 - 12;
+    }
+}

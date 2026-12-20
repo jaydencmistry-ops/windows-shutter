@@ -70,6 +70,7 @@ public sealed class MonitorTickReply
     public bool NeedActivity { get; set; }
     public Smart.PanelSnapshot? Panel { get; set; }
     public Smart.Notice? Notice { get; set; }
+    public PreSleepWarning? PreSleep { get; set; }
     public DateTimeOffset? SocialUntil { get; set; }
     public List<string> SocialSites { get; set; } = new();
     public bool CloseUnsupportedBrowsers { get; set; }

@@ -33,12 +33,21 @@ sealed partial class Supervisor
             {
                 if (st == null || st.Monitor?.Id != c.Pid) return Response.Fail("Not the monitor.");
                 st.LastMonitorTick = Now;
-                var e = User(st.Sid).Engine;
+                var u = User(st.Sid);
+                var e = u.Engine;
+                var pre = config.Exempt.Contains(st.Sid) ? null
+                    : Schedule.PreSleep(config, Now, LiveVetoes(st.Sid, e), BailUntil(st.Sid), TimeSpan.FromMinutes(Limits.PreSleepWarningMinutes));
+                if (pre != null && st.PreSleepLogged != pre.Id)
+                {
+                    st.PreSleepLogged = pre.Id;
+                    u.Log($"sleep block starts at {pre.StartsText}: {Schedule.FormatDuration(pre.LeftSeconds)} warning shown");
+                }
                 var reply = new MonitorTickReply
                 {
                     NeedActivity = st.NeedActivity,
                     Panel = e.Panel(),
                     Notice = e.NextNotice(),
+                    PreSleep = pre,
                     SocialUntil = e.SocialUntil,
                     SocialSites = config.SocialSites,
                 };

@@ -25,6 +25,12 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 2.9 Test build: Ctrl+Alt+Win+B bails, the note on the block screen says BETA TEST BUILD. Try it with the keys pressed in different orders (Win first, Ctrl first) and with left and right Ctrl/Alt. The log says `bail (shortcut)` (W25).
 - [ ] 2.10 Leave the block screen up for 2 minutes while typing in the Appeal box, then Ctrl+Alt+Win+B: still bails, and Win still opens nothing before that (hook not dropped) (W25).
 - [ ] 2.11 Click Bail under the note at the top left: bails, and the log says `bail (button)`. With Testing mode off: no Bail link, no hint, and the shortcut does nothing (W25).
+- [ ] 2.13 Set a sleep block to start in 7 minutes. At 5:00 to go a panel appears top centre ("Sleep block soon", countdown) without taking focus from what you're typing, plus a Windows notification. The smart log says `sleep block starts at HH:MM: 05:00 warning shown` once (W26).
+- [ ] 2.14 Dismiss it: it doesn't come back for that block, and the block still starts exactly on time.
+- [ ] 2.15 Open Notepad with unsaved text, press **Shut down now**: Windows asks to save, then shuts down normally. After switching back on during the block, the block screen is there and no warning shows.
+- [ ] 2.16 Sign in (or restart Windows Shutter's monitor) with 2 minutes to go: the panel shows about 2:00, not 5:00.
+- [ ] 2.17 Sleep the PC at 4 minutes to go, wake it after the start: block screen, no warning. Wake it before the start: the panel shows the real time left.
+- [ ] 2.18 With the panel up, move the block 30 minutes later in Setup (inside the change window) and Save: the panel disappears within a second and comes back 5 minutes before the new time. A vetoed night and a bail running past the start show no warning. An exempt account never sees it.
 - [ ] 2.12 Ctrl+Alt+Del during a block: Task Manager, Lock and Switch user are missing; Cancel brings the block screen straight back on top. Sign out, sign back in: the block is back within seconds.
 
 ## 3. Settings lock, clock, time zone

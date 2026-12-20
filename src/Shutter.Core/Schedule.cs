@@ -162,6 +162,16 @@ public readonly record struct ActiveBlock(int Left, int Total)
     public double Progress => Total > 0 ? 1 - (double)Left / Total : 0;
 }
 
+/// Sent to the monitor each second while a sleep block is under 5 minutes away.
+public sealed class PreSleepWarning
+{
+    public string Id { get; set; } = "";              // one per block occurrence: the panel and toast show once per Id
+    public DateTimeOffset StartsAt { get; set; }      // the monitor counts down to this itself
+    public int LeftSeconds { get; set; }
+    public string StartsText { get; set; } = "";      // "22:30" in the schedule's time zone
+    public string EndsText { get; set; } = "";        // "06:30"
+}
+
 public sealed record BlockOccurrence(string Night, BlockRange Range, DateTimeOffset StartsAt)
 {
     public string Id => $"{Night} {Range.Text}";
@@ -414,6 +424,28 @@ public static class Schedule
             if (v != null) return v;
         }
         return null;
+    }
+
+    /// The 5-minute warning before a sleep block (Windows Shutter only, 20 Dec 2026): the next block
+    /// starting within `lead`, with the seconds left. None while a block is already on (including the
+    /// app starting mid-block or the PC waking after the start), when that night's block was vetoed,
+    /// or when a bail runs past the start (no block will appear then). Worked out from the schedule
+    /// every second, so schedule, clock and time zone changes are picked up straight away.
+    public static PreSleepWarning? PreSleep(Config c, DateTimeOffset now, IReadOnlyList<HardVeto> vetoes, DateTimeOffset? bailUntil, TimeSpan lead)
+    {
+        if (Active(c, now, vetoes) != null) return null;
+        var next = Upcoming(c, 1, now).FirstOrDefault(o => o.StartsAt > now && o.StartsAt <= now + lead
+            && !vetoes.Any(v => v.Scope == null && v.Night == o.Night && v.Start == o.Range.Start && (v.Until == null || v.Until > o.StartsAt)));
+        if (next == null) return null;
+        if (bailUntil is { } b && b > next.StartsAt) return null;
+        return new PreSleepWarning
+        {
+            Id = next.Id,
+            StartsAt = next.StartsAt,
+            LeftSeconds = (int)Math.Ceiling((next.StartsAt - now).TotalSeconds),
+            StartsText = Hhmm(next.StartsAt, c.TimeZone),
+            EndsText = Hhmm(next.StartsAt.AddMinutes(next.Range.LengthMinutes), c.TimeZone),
+        };
     }
 
     /// Sleep blocks starting in the next `days` days (and the one running now, if any).

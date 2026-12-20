@@ -57,6 +57,41 @@ public class ScheduleTests
         Assert.False(Schedule.VetoedSleep(c, At("2026-12-07T23:30"), new[] { lift })); // a supervised lift has its own watch
     }
 
+    static readonly TimeSpan Five = TimeSpan.FromMinutes(Limits.PreSleepWarningMinutes);
+
+    [Fact] public void W26_PreSleepWarningFiveMinutesBefore()
+    {
+        var c = MonNight(); // 22:30 Monday
+        Assert.Null(Schedule.PreSleep(c, At("2026-12-07T22:24"), None, null, Five));            // 6 min out: not yet
+        var w = Schedule.PreSleep(c, At("2026-12-07T22:25"), None, null, Five);
+        Assert.NotNull(w);
+        Assert.Equal(300, w!.LeftSeconds);
+        Assert.Equal("22:30", w.StartsText);
+        Assert.Equal("06:30", w.EndsText);
+        Assert.Equal(At("2026-12-07T22:30"), w.StartsAt);
+        // Starting the app (or waking the PC) inside the window: the time actually left.
+        Assert.Equal(90, Schedule.PreSleep(c, DateTimeOffset.Parse("2026-12-07T22:28:30Z"), None, null, Five)!.LeftSeconds);
+        // Same block, same Id, so the panel and toast show once.
+        Assert.Equal(w.Id, Schedule.PreSleep(c, At("2026-12-07T22:29"), None, null, Five)!.Id);
+        // Block already on (app started mid-block, PC woke after the start): no warning.
+        Assert.Null(Schedule.PreSleep(c, At("2026-12-07T22:30"), None, null, Five));
+        Assert.Null(Schedule.PreSleep(c, At("2026-12-08T01:00"), None, null, Five));
+        // Not on other nights.
+        Assert.Null(Schedule.PreSleep(c, At("2026-12-08T22:27"), None, null, Five));
+    }
+
+    [Fact] public void W26_PreSleepWarningSkipsVetoesAndLongBails()
+    {
+        var c = MonNight();
+        Assert.Null(Schedule.PreSleep(c, At("2026-12-07T22:27"), new[] { Booked() }, null, Five));             // vetoed night
+        Assert.Null(Schedule.PreSleep(c, At("2026-12-07T22:27"), None, At("2026-12-07T22:45"), Five));         // bail runs past the start
+        Assert.NotNull(Schedule.PreSleep(c, At("2026-12-07T22:27"), None, At("2026-12-07T22:28"), Five));      // bail ends first: block will come
+        // A schedule change is picked up at once: move the block to 23:00 and the warning goes.
+        c.Ranges[0] = new BlockRange(23 * 60, 6 * 60 + 30, new[] { 2 });
+        Assert.Null(Schedule.PreSleep(c, At("2026-12-07T22:27"), None, null, Five));
+        Assert.Equal("23:00", Schedule.PreSleep(c, At("2026-12-07T22:57"), None, null, Five)!.StartsText);
+    }
+
     [Fact] public void SupervisedLift()
     {
         var c = MonNight();
