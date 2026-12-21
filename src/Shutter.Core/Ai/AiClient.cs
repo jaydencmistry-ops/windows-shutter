@@ -42,9 +42,11 @@ public static class Models
     // veto on Sonnet at high effort (was Opus; tested 51/51, half the cost) and explanation
     // judging on Haiku at high effort (was Sonnet low; 66/66, about a tenth of the cost).
     // Haiku has no server-side refusal fallback, so a refusal shows up as BadReply.
+    // 21 Dec 2026: Sonnet and Opus moved to 5.6 (same prices as 5.5; matches MacBricker 2.42).
+    // Haiku stays on 5.5, the current Haiku.
     public const string Haiku = "claude-haiku-5-5";
-    public const string Sonnet = "claude-sonnet-5-5";
-    public const string Opus = "claude-opus-5-5";
+    public const string Sonnet = "claude-sonnet-5-6";
+    public const string Opus = "claude-opus-5-6";
 
     /// The OpenAI model standing in for each Claude model (same tiers).
     public static string OpenAIFor(string claudeModel) =>
@@ -66,6 +68,9 @@ public sealed record AiRequest(string Model, string Purpose, string System, stri
 {
     public bool NoThinking { get; init; }
     public bool ServerFallback { get; init; }
+    /// 2048 for most calls. The veto asks for 4096: Sonnet 5.6 can use about twice the tokens per
+    /// answer (thinking counts). The subscription server caps every request at 4096.
+    public int MaxTokens { get; init; } = 2048;
 }
 
 public sealed class AiClient(HttpMessageHandler? handler = null)
@@ -94,7 +99,7 @@ public sealed class AiClient(HttpMessageHandler? handler = null)
         var body = new JsonObject
         {
             ["model"] = r.Model,
-            ["max_tokens"] = 2048,
+            ["max_tokens"] = Math.Min(r.MaxTokens, 4096),
             ["system"] = r.System,
             ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = r.User }),
             ["output_config"] = new JsonObject
@@ -103,7 +108,8 @@ public sealed class AiClient(HttpMessageHandler? handler = null)
                 ["format"] = new JsonObject { ["type"] = "json_schema", ["schema"] = r.Schema.DeepClone() },
             },
         };
-        if (r.NoThinking) body["thinking"] = new JsonObject { ["type"] = "disabled" };
+        // Thinking can't be turned off on the 5.6 models or Opus 5.5 (a 400): only Haiku gets it.
+        if (r.NoThinking && r.Model.Contains("haiku")) body["thinking"] = new JsonObject { ["type"] = "disabled" };
         if (r.ServerFallback) body["fallbacks"] = "default";
 
         using var req = new HttpRequestMessage(HttpMethod.Post, Keys.ApiBase(key) + "/v1/messages")
@@ -134,9 +140,13 @@ public sealed class AiClient(HttpMessageHandler? handler = null)
             var input = N("input_tokens") + N("cache_creation_input_tokens") + N("cache_read_input_tokens");
             OnUsage?.Invoke(json["model"]?.GetValue<string>() ?? r.Model, r.Purpose, input, N("output_tokens"));
         }
-        if (json["stop_reason"]?.GetValue<string>() == "refusal") throw new AiException(AiErrorKind.BadReply, "refusal");
+        // Anything but a normal finish (refusal, max_tokens, and on the 5.6 models
+        // schema_enforcement_failed) can't be trusted: same rule as MacBricker 2.42.
+        var stop = json["stop_reason"]?.GetValue<string>();
+        if (stop != "end_turn") throw new AiException(AiErrorKind.BadReply, stop ?? "no stop_reason");
+        // Read blocks by type: a reply can start with thinking blocks. The JSON is in the last text block.
         var text = (json["content"] as JsonArray)?.OfType<JsonObject>()
-            .FirstOrDefault(b => b["type"]?.GetValue<string>() == "text")?["text"]?.GetValue<string>();
+            .LastOrDefault(b => b["type"]?.GetValue<string>() == "text")?["text"]?.GetValue<string>();
         return ParseReply(text);
     }
 

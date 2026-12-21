@@ -111,6 +111,43 @@ public class AiClientTests
         Assert.Equal("abc", h.Last.Headers.GetValues("x-shutter-device").Single());
     }
 
+    // 21 Dec 2026: veto on Sonnet 5.6 with room to think; Haiku stays on 5.5.
+    [Fact] public async Task VetoUsesSonnet56With4096Tokens()
+    {
+        var h = new Canned(HttpStatusCode.OK, """{"model":"claude-sonnet-5-6","stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1},"content":[{"type":"thinking","thinking":""},{"type":"text","text":"{\"approved\":false,\"block\":\"none\",\"reason\":\"x\",\"reply\":\"No.\",\"minutes\":0,\"scope\":\"\"}"}]}""");
+        var c = new Config { PinnedTimeZone = Schedule.FixedZone(0), Ranges = { new BlockRange(22 * 60, 6 * 60, new[] { 1, 2, 3, 4, 5, 6, 7 }) } };
+        var (veto, reply) = await Prompts.RequestVetoAsync(new AiClient(h), "sk-ant-x", "competition", c, new List<HardVeto>(), DateTimeOffset.Parse("2026-12-07T10:00:00Z"), false);
+        Assert.Null(veto);
+        Assert.Equal("No.", reply);
+        Assert.Contains("\"model\":\"claude-sonnet-5-6\"", h.LastBody);
+        Assert.Contains("\"max_tokens\":4096", h.LastBody);
+        Assert.Contains("\"effort\":\"high\"", h.LastBody);
+        Assert.DoesNotContain("disabled", h.LastBody);
+        Assert.Equal("claude-opus-5-6", Models.Opus);
+        Assert.Equal("claude-haiku-5-5", Models.Haiku);
+    }
+
+    [Theory]
+    [InlineData("schema_enforcement_failed")]
+    [InlineData("max_tokens")]
+    [InlineData("refusal")]
+    public async Task OnlyANormalFinishIsTrusted(string stop)
+    {
+        var h = new Canned(HttpStatusCode.OK, Ok.Replace("end_turn", stop));
+        var e = await Assert.ThrowsAsync<AiException>(() => new AiClient(h).AskAsync("sk-ant-x", new AiRequest(Models.Sonnet, "veto", "s", "u", new(), "high")));
+        Assert.Equal(AiErrorKind.BadReply, e.Kind);
+    }
+
+    [Fact] public async Task ThinkingIsOnlyTurnedOffForHaiku()
+    {
+        var h = new Canned(HttpStatusCode.OK, Ok);
+        await new AiClient(h).AskAsync("sk-ant-x", new AiRequest(Models.Sonnet, "x", "s", "u", new(), "low") { NoThinking = true });
+        Assert.DoesNotContain("disabled", h.LastBody);
+        Assert.Contains("\"max_tokens\":2048", h.LastBody);
+    }
+
+    [Fact] public void PricesCover56() => Assert.Equal(2.0, Rules.Cost("claude-sonnet-5-6", 1_000_000, 0), 3);
+
     [Fact] public async Task BillingIsSpotted()
     {
         var h = new Canned(HttpStatusCode.BadRequest, """{"error":{"message":"Your credit balance is too low"}}""");

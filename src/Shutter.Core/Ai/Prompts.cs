@@ -160,7 +160,7 @@ public static class Prompts
         var user = $"Now: {TimeZoneInfo.ConvertTime(now, tz).ToString("dddd d MMMM yyyy, HH:mm", gb)}\nStudent's goals: {Goals(config.Goals, "schoolwork and study")}\nSleep blocks that can be lifted (id, then when):\n{list}\n\n<request>\n{text}\n</request>";
         var schema = Schema(("approved", Bool()), ("block", Enum(options.Select(o => o.Id).Append("none").ToArray())),
             ("reason", Str()), ("reply", Str()), ("minutes", Int()), ("scope", Str()));
-        var o = await ai.AskAsync(key, new AiRequest(Models.Sonnet, "veto", system, user, schema, "high") { ServerFallback = true }, ct);
+        var o = await ai.AskAsync(key, new AiRequest(Models.Sonnet, "veto", system, user, schema, "high") { ServerFallback = true, MaxTokens = 4096 }, ct);
         var reply = o["reply"]?.GetValue<string>() ?? "";
         var id = o["block"]?.GetValue<string>();
         var occ = options.FirstOrDefault(x => x.Id == id);

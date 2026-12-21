@@ -60,7 +60,7 @@ These are done in Windows Shutter and still open for the Mac in `TODO.md`.
 
 | # | TODO item | Windows Shutter | Test |
 |---|---|---|---|
-| T1 | Sleep block veto on Sonnet (high), keep fallbacks | `Prompts.RequestVetoAsync` | VM 6.2 (needs OK for live calls) |
+| T1 | Sleep block veto on Sonnet 5.6 (high, 4,096 max tokens since 21 Dec 2026), keep fallbacks; any stop but end_turn (refusal, max_tokens, schema_enforcement_failed) is a bad reply, never an approval | `Prompts.RequestVetoAsync` | VM 6.2 (needs OK for live calls) |
 | T2 | Explanation judging on Haiku (high) | `Prompts.JudgeAppealAsync` | Unit `T2_AppealsGoToHaikuAtHighEffort`, VM 6.1 |
 | T3 | No model names in user-facing text | Setup, panels and block screen say "AI"; key help and billing still name the provider | VM 7.1 (read every screen) |
 | T4 | Website says either key works | Windows page, local only | Review before publishing |

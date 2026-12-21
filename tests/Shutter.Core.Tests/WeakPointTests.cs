@@ -101,7 +101,7 @@ public class WeakPointTests
     // T2/T3 (MacBricker TODO, done here first): models per job.
     [Fact] public async Task T2_AppealsGoToHaikuAtHighEffort()
     {
-        var h = new Canned(HttpStatusCode.OK, """{"model":"claude-haiku-5-5","usage":{"input_tokens":1,"output_tokens":1},"content":[{"type":"text","text":"{\"approved\":false,\"minutes\":0,\"scope\":\"\",\"reply\":\"No.\",\"follow_up\":false,\"lock_now\":true}"}]}""");
+        var h = new Canned(HttpStatusCode.OK, """{"model":"claude-haiku-5-5","stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1},"content":[{"type":"text","text":"{\"approved\":false,\"minutes\":0,\"scope\":\"\",\"reply\":\"No.\",\"follow_up\":false,\"lock_now\":true}"}]}""");
         await Prompts.JudgeAppealAsync(new AiClient(h), "sk-ant-x", new Activity { App = "Chrome", Exe = "chrome.exe", Url = "https://youtube.com" }, "YouTube", "idk", "maths", Negotiation.Standard, null);
         Assert.Contains("claude-haiku-5-5", h.LastBody);
         Assert.Contains("\"effort\":\"high\"", h.LastBody);

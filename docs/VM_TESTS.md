@@ -66,7 +66,7 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 
 ## 6. AI changes from the MacBricker TODO (live calls: ask Jayden first, about $0.02 total)
 - [ ] 6.1 Explanations: "idk" locks straight away; "physics homework" on a PDF is approved (Haiku, high effort) (T2).
-- [ ] 6.2 Veto request for an overnight competition is approved; "gaming with friends" is refused (Sonnet, high) (T1).
+- [ ] 6.2 Veto request for an overnight competition is approved; "gaming with friends" is refused (Sonnet 5.6, high). The smart log or cost report shows claude-sonnet-5-6, or claude-sonnet-5-5 if the server fell back. Repeat once with a subscription key: needs the updated subscription server live, or the veto fails as "unavailable" (T1).
 - [ ] 6.3 Subscription stays dormant: no Subscribe card unless `subscription.json` has `"enabled": true`.
 - [ ] 6.4 Same three with an OpenAI key (gpt-6-luna / gpt-6.2-sol) (T6).
 
