@@ -249,6 +249,21 @@ static class Machine
         k.SetValue("TamperAnchor", h);
     }
 
+    /// Whether Activate has ever been pressed on this install. Kept apart from ProgramData, so deleting
+    /// schedule.conf (or the whole folder) isn't mistaken for a fresh install. Only administrators can
+    /// change it; the authorised uninstall removes it with the anchor below.
+    public static bool Activated()
+    {
+        using var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WindowsShutter");
+        return k?.GetValue("Activated") as int? == 1;
+    }
+
+    public static void SetActivated()
+    {
+        using var k = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\WindowsShutter");
+        k.SetValue("Activated", 1, RegistryValueKind.DWord);
+    }
+
     /// Authorised uninstall only: the record goes with ProgramData, so a later install starts clean
     /// instead of reporting the deleted record as tampering.
     public static void DeleteAnchor()

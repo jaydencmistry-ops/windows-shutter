@@ -12,6 +12,9 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 1.3 Setup opens on onboarding. "BETA" badge in the header, "beta" in the footer version, "Windows Shutter (Beta)" in Start and in Installed apps.
 - [ ] 1.4 Install the same MSI again with a bumped version: schedule, bail, tamper record and API key all survive (W6).
 - [ ] 1.5 Activate with a sleep block starting in 5 minutes; the "A block is on right now" dialog appears when it should.
+- [ ] 1.6 Set the PC's clock to 23:30 and install fresh: no block screen while you go through setup, and none after 5 minutes. Then Activate with the default block: the "A block is on right now" dialog comes first, and Ctrl+Alt+Win+B bails (W28).
+- [ ] 1.7 On an activated install, as admin delete `C:\ProgramData\WindowsShutter\schedule.conf` at 23:30: it still blocks (W28, W13).
+- [ ] 1.8 Install 0.1.4 fresh and don't activate, then install 0.1.5 over it at 23:30: the block goes. Uninstall from Setup and install again at 23:30: no block before Activate (W28).
 
 ## 2. Block screen (as the Standard user)
 - [ ] 2.1 Covers every display, including after plugging a second one in mid-block; Win, Alt+Tab, Alt+Esc, Ctrl+Esc, Alt+F4, Ctrl+Shift+Esc do nothing; a notification or another app can't stay on top; text is sharp at 125% and 150% scaling (W17, W18).

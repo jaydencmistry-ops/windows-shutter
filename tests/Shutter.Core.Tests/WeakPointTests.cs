@@ -98,6 +98,38 @@ public class WeakPointTests
         Assert.Contains(c.Ranges, r => r.Start == 23 * 60 && r.End == 7 * 60);
     }
 
+    // W28: a fresh install blocked 23:00-07:00 before anyone had pressed Activate (tester, 22 Dec 2026).
+    [Fact] public void W28_NothingIsBlockedBeforeTheFirstActivate()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".conf");
+        var night = DateTimeOffset.Parse("2026-12-22T01:00:00Z");
+        Config At(bool activated) { var c = Schedule.LoadEnforced(path, activated); c.PinnedTimeZone = Schedule.FixedZone(0); return c; }
+
+        var fresh = At(false);
+        Assert.Null(Schedule.Active(fresh, night, Array.Empty<HardVeto>()));
+        Assert.False(Schedule.SmartHours(fresh, night, Array.Empty<HardVeto>()));
+        Assert.Null(Schedule.PreSleep(fresh, DateTimeOffset.Parse("2026-12-21T22:57:00Z"), Array.Empty<HardVeto>(), null, TimeSpan.FromMinutes(5)));
+        Assert.True(Rules.CanChange(fresh, "S-1-5-21-1", night, null)); // so Activate can save
+
+        // Deleting the schedule afterwards opens nothing.
+        Assert.NotNull(Schedule.Active(At(true), night, Array.Empty<HardVeto>()));
+        try
+        {
+            File.WriteAllText(path, ""); // a broken file fails closed even without the marker
+            Assert.NotNull(Schedule.Active(At(false), night, Array.Empty<HardVeto>()));
+            File.WriteAllText(path, "13:00-14:00\n");
+            Assert.Equal(13 * 60, Assert.Single(At(true).Ranges).Start);
+        }
+        finally { File.Delete(path); }
+    }
+
+    // What Setup starts from on a fresh install: only the night block.
+    [Fact] public void SetupDefaultsOnlyBlockTheNight()
+    {
+        var c = Schedule.Parse("23:00-07:00\nchange 17:00-21:00\n");
+        Assert.Equal(23 * 60, Assert.Single(c.Ranges).Start);
+    }
+
     // T2/T3 (MacBricker TODO, done here first): models per job.
     [Fact] public async Task T2_AppealsGoToHaikuAtHighEffort()
     {
