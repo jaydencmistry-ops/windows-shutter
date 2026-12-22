@@ -319,6 +319,12 @@ public static class Schedule
         return c;
     }
 
+    /// What the service enforces. Before the first Activate there's no schedule, so nothing is blocked:
+    /// a fresh install must never lock anyone out of its own setup (weak point W28). Once activated,
+    /// a missing file means someone removed it, so that still fails closed.
+    public static Config LoadEnforced(string path, bool activated) =>
+        !activated && !File.Exists(path) ? new Config() : Load(path);
+
     public static string Serialize(Config c)
     {
         var s = new StringBuilder();

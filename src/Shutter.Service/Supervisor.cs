@@ -108,7 +108,13 @@ sealed partial class Supervisor
         if (!force && configText.Length > 0 && !savingConfig)
             Record(TamperKinds.ConfigEdited, "schedule.conf changed without going through Windows Shutter");
         configText = text;
-        config = Schedule.Load(paths.Config);
+        // A config or variant file is only ever written by Activate, so installs from before 0.1.5
+        // (which didn't keep the marker) count as activated too.
+        var marked = Machine.Activated();
+        var activated = marked || File.Exists(paths.Config) || File.Exists(paths.Variant);
+        if (activated && !marked) Machine.SetActivated();
+        if (!activated) ServiceLog.Write("not set up yet: nothing is blocked until Activate is pressed in Setup");
+        config = Schedule.LoadEnforced(paths.Config, activated);
     }
     bool savingConfig;
 

@@ -7,9 +7,9 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- Builds on macOS/Linux too: only running needs Windows. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>0.1.4</Version>
-    <!-- Beta testing version: "0.1.4-beta" in file properties; ThisVersion stays numeric for update checks. -->
-    <InformationalVersion>0.1.4-beta</InformationalVersion>
+    <Version>0.1.5</Version>
+    <!-- Beta testing version: "0.1.5-beta" in file properties; ThisVersion stays numeric for update checks. -->
+    <InformationalVersion>0.1.5-beta</InformationalVersion>
     <Company>Jayden Mistry</Company>
     <Product>Windows Shutter (Beta)</Product>
     <Copyright>© 2026 Jayden Mistry. All rights reserved. Windows Shutter™ is a trademark of Jayden Mistry.</Copyright>
