@@ -92,6 +92,19 @@ public class ScheduleTests
         Assert.Equal("23:00", Schedule.PreSleep(c, At("2026-12-07T22:57"), None, null, Five)!.StartsText);
     }
 
+    [Fact] public void W27_TaskManagerIsBlockedUnlessSwitchedOff()
+    {
+        Assert.True(Schedule.Parse("23:00-07:00\n").BlockTaskManager);              // older configs: as before
+        Assert.True(Schedule.Parse("taskmanager\n").BlockTaskManager);              // a broken line stays blocked
+        Assert.True(Schedule.Parse("taskmanager alow\n").BlockTaskManager);
+        var c = Schedule.Parse("23:00-07:00\ntaskmanager allow\n");
+        Assert.False(c.BlockTaskManager);
+        Assert.Single(c.Ranges);
+        Assert.False(c.Clone().BlockTaskManager);
+        Assert.False(Schedule.Parse(Schedule.Serialize(c)).BlockTaskManager);
+        Assert.DoesNotContain("taskmanager", Schedule.Serialize(new Config()));
+    }
+
     [Fact] public void SupervisedLift()
     {
         var c = MonNight();

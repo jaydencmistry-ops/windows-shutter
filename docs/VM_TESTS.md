@@ -32,6 +32,9 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 2.17 Sleep the PC at 4 minutes to go, wake it after the start: block screen, no warning. Wake it before the start: the panel shows the real time left.
 - [ ] 2.18 With the panel up, move the block 30 minutes later in Setup (inside the change window) and Save: the panel disappears within a second and comes back 5 minutes before the new time. A vetoed night and a bail running past the start show no warning. An exempt account never sees it.
 - [ ] 2.12 Ctrl+Alt+Del during a block: Task Manager, Lock and Switch user are missing; Cancel brings the block screen straight back on top. Sign out, sign back in: the block is back within seconds.
+- [ ] 2.19 Settings > Safety > Block Task Manager off, Save, start a block. Ctrl+Shift+Esc and Ctrl+Alt+Del > Task Manager both open it on top of the block screen without flicker, and you can click and type in it. Lock and Switch user are still missing (W27).
+- [ ] 2.20 With it open: "Run new task" > Notepad opens behind the block screen, not over it. Close or minimise Task Manager: the block screen takes the keyboard back. As a Standard user, ending Shutter.Blocker.exe says Access denied. When the block ends, Task Manager stops staying on top (W27).
+- [ ] 2.21 Switch it back on, Save, start a block: Ctrl+Shift+Esc does nothing and it's gone from Ctrl+Alt+Del. No "policy removed" tamper entry after either switch. While settings are locked the switch is greyed out (W27).
 
 ## 3. Settings lock, clock, time zone
 - [ ] 3.1 Outside the change window, Save is disabled and the Locked banner shows; forcing a save via the pipe is refused (W2).

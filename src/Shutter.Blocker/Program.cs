@@ -87,12 +87,31 @@ public sealed class BlockScreen
         if (!s.Block) { Finish(); return; }
 
         if (UI.Win32.Monitors().Count != screens) Rebuild();
-        foreach (var w in windows)
-        {
-            w.Show(s);
-            UI.Win32.Cover(w, w.Display.Bounds); // back on top of anything that tried to cover us
-        }
+        AllowTaskManager = s.AllowTaskManager;
+        if (hook != null) hook.AllowTaskManager = s.AllowTaskManager;
+        foreach (var w in windows) w.Show(s);
+        if (AllowTaskManager && ArrangeWithTaskManager()) return;
+        foreach (var w in windows) UI.Win32.Cover(w, w.Display.Bounds); // back on top of anything that tried to cover us
         if (!asking && windows.FirstOrDefault(w => w.Primary) is { } p) UI.Win32.SetForegroundWindow(UI.Win32.Handle(p));
+    }
+
+    /// Settings > Block Task Manager is off.
+    public bool AllowTaskManager { get; private set; }
+    IntPtr raised; // a Task Manager window we made topmost, put back when the block ends
+
+    /// Task Manager is open and allowed: keep it just above the covers, and the covers above
+    /// everything else. False if it isn't open (the usual rules apply).
+    public bool ArrangeWithTaskManager()
+    {
+        var tm = UI.Win32.TaskManagerWindow();
+        if (tm == IntPtr.Zero) return false;
+        var top = UI.Win32.IsTopmost(tm);
+        if (top) UI.Win32.SetTopmost(tm, true); // above any newer topmost window, before we go below it
+        foreach (var w in windows) UI.Win32.CoverBelow(w, w.Display.Bounds, top ? tm : IntPtr.Zero);
+        if (!top) { UI.Win32.SetTopmost(tm, true); raised = tm; }
+        // Typing goes to Task Manager or to us, never to an app hidden behind the covers.
+        if (!UI.Win32.InFront(tm) && !asking && windows.FirstOrDefault(w => w.Primary) is { } p) UI.Win32.SetForegroundWindow(UI.Win32.Handle(p));
+        return true;
     }
 
     /// Service unreachable: keep blocking on our own reading of the schedule. Never unlock on a miss.
@@ -105,9 +124,9 @@ public sealed class BlockScreen
         var b = Schedule.Active(cfg, now, Array.Empty<HardVeto>());
         // Out of the schedule but the service is down: stay up for a minute so a killed service
         // can't be used to end a cooldown early, then let go (the service brings us back if needed).
-        if (b == null && misses < 60) return new BlockStatusReply { Block = true, Left = 60 - misses, Total = 60, Clock = Clock(cfg, now), UnlockAt = "", Cooldown = true };
+        if (b == null && misses < 60) return new BlockStatusReply { AllowTaskManager = !cfg.BlockTaskManager, Block = true, Left = 60 - misses, Total = 60, Clock = Clock(cfg, now), UnlockAt = "", Cooldown = true };
         if (b is not { } blk) return new BlockStatusReply { Block = false };
-        return new BlockStatusReply { Block = true, Left = blk.Left, Total = blk.Total, UnlockAt = Schedule.Hhmm(now.AddSeconds(blk.Left), cfg.TimeZone), Clock = Clock(cfg, now) };
+        return new BlockStatusReply { AllowTaskManager = !cfg.BlockTaskManager, Block = true, Left = blk.Left, Total = blk.Total, UnlockAt = Schedule.Hhmm(now.AddSeconds(blk.Left), cfg.TimeZone), Clock = Clock(cfg, now) };
     }
 
     static string Clock(Config cfg, DateTimeOffset now) =>
@@ -175,6 +194,7 @@ public sealed class BlockScreen
     {
         timer.Stop();
         hook?.Dispose();
+        if (raised != IntPtr.Zero) UI.Win32.SetTopmost(raised, false);
         foreach (var w in windows) w.CloseForReal();
         Application.Current.Shutdown(0);
     }

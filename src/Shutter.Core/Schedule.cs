@@ -15,6 +15,7 @@
 //   social youtube.com   social lock sites
 //   updates off          no daily update check
 //   mode soft            Windows only: soft mode (admin daily account, bypasses recorded). No line = strict.
+//   taskmanager allow    Windows only: Task Manager can be opened during a block. No line = blocked.
 //                        The Mac parser ignores lines it doesn't know, so the file still loads there.
 // The hard blocks (plain time ranges) always win over smart hours.
 
@@ -142,6 +143,8 @@ public sealed class Config
     public Negotiation Negotiation { get; set; } = Negotiation.Standard;
     public List<string> SocialSites { get; set; } = new();
     public ProtectionMode Mode { get; set; } = ProtectionMode.Strict;
+    /// Windows only: Task Manager can't be opened while the block screen is up. On unless switched off.
+    public bool BlockTaskManager { get; set; } = true;
 
     public TimeZoneInfo TimeZone => PinnedTimeZone ?? Schedule.SystemZone();
 
@@ -153,7 +156,7 @@ public sealed class Config
         ChangeWindow = ChangeWindow?.Clone(),
         SmartRanges = SmartRanges.Select(r => r.Clone()).ToList(),
         Goals = Goals, CostReport = CostReport, UpdateCheck = UpdateCheck,
-        Negotiation = Negotiation, SocialSites = SocialSites.ToList(), Mode = Mode,
+        Negotiation = Negotiation, SocialSites = SocialSites.ToList(), Mode = Mode, BlockTaskManager = BlockTaskManager,
     };
 }
 
@@ -293,6 +296,9 @@ public static class Schedule
                 case "goals":
                     c.Goals = line[5..].Trim();
                     break;
+                case "taskmanager": // only the exact word opens it: a typo keeps it blocked
+                    c.BlockTaskManager = !(words.Length > 1 && words[1].Equals("allow", StringComparison.OrdinalIgnoreCase));
+                    break;
                 case "mode":
                     c.Mode = words.Length > 1 && words[1].Equals("soft", StringComparison.OrdinalIgnoreCase) ? ProtectionMode.Soft : ProtectionMode.Strict;
                     break;
@@ -341,6 +347,7 @@ public static class Schedule
         if (c.Negotiation != Negotiation.Standard) s.Append($"negotiation {c.Negotiation.Raw()}\n");
         if (c.SocialSites.Count > 0) s.Append($"social {string.Join(" ", c.SocialSites)}\n");
         if (c.Mode == ProtectionMode.Soft) s.Append("mode soft\n");
+        if (!c.BlockTaskManager) s.Append("taskmanager allow\n");
         foreach (var r in c.SmartRanges)
         {
             var d = Days.Text(r.Days);

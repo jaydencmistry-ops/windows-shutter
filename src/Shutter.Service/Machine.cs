@@ -165,7 +165,9 @@ static class Machine
     const string UserPolicies = @"Software\Microsoft\Windows\CurrentVersion\Policies\System";
 
     /// Returns true if a policy we'd set was found removed (tampering) while `on`.
-    public static bool SetBlockPolicies(string sid, bool on, bool wasOn)
+    /// Task Manager is only covered when the setting says so. `wasTaskMgr`: we had set its policy, so
+    /// switching the setting mid-block isn't mistaken for tampering.
+    public static bool SetBlockPolicies(string sid, bool on, bool wasOn, bool taskMgr = true, bool wasTaskMgr = true)
     {
         var undone = false;
         try
@@ -175,12 +177,14 @@ static class Machine
             using var k = hive.CreateSubKey(UserPolicies);
             foreach (var name in new[] { "DisableTaskMgr", "DisableLockWorkstation" })
             {
-                if (on)
+                var isTaskMgr = name == "DisableTaskMgr";
+                if (on && (!isTaskMgr || taskMgr))
                 {
-                    if (wasOn && k.GetValue(name) as int? != 1) undone = true;
+                    if (wasOn && (!isTaskMgr || wasTaskMgr) && k.GetValue(name) as int? != 1) undone = true;
                     k.SetValue(name, 1, RegistryValueKind.DWord);
                 }
-                else k.DeleteValue(name, false);
+                // Allowed during a block: clear ours once (or one left by a crash), then leave it alone.
+                else if (!on || !wasOn || wasTaskMgr) k.DeleteValue(name, false);
             }
         }
         catch (Exception e) { ServiceLog.Write($"policies {sid}: {e.Message}"); }

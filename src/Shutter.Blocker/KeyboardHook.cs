@@ -21,7 +21,7 @@ sealed class KeyboardHook : IDisposable
 {
     const int WH_KEYBOARD_LL = 13, WM_KEYDOWN = 0x100, WM_SYSKEYDOWN = 0x104, WM_TIMER = 0x113, WM_QUIT = 0x12;
     const int VK_TAB = 0x09, VK_ESCAPE = 0x1B, VK_F4 = 0x73, VK_LWIN = 0x5B, VK_RWIN = 0x5C, VK_B = 0x42;
-    const int VK_CONTROL = 0x11, VK_MENU = 0x12;
+    const int VK_SHIFT = 0x10, VK_CONTROL = 0x11, VK_MENU = 0x12;
     const int VK_LCONTROL = 0xA2, VK_RCONTROL = 0xA3, VK_LMENU = 0xA4, VK_RMENU = 0xA5;
     const int LLKHF_ALTDOWN = 0x20;
     const uint RehookMs = 15_000;
@@ -46,6 +46,9 @@ sealed class KeyboardHook : IDisposable
     IntPtr handle;
     uint threadId;
     bool winDown, ctrlDown, altDown;
+
+    /// Settings > Block Task Manager is off: Ctrl+Shift+Esc goes through.
+    public volatile bool AllowTaskManager;
 
     /// False if Windows refused the hook. The block screen still works (it re-covers every second)
     /// and shows its on-screen Bail button in test builds, which doesn't need the keyboard.
@@ -109,6 +112,7 @@ sealed class KeyboardHook : IDisposable
 #endif
             if (winDown) return 1;                                         // any Win+ shortcut
             if (alt && k.vkCode is VK_TAB or VK_ESCAPE or VK_F4) return 1;  // Alt+Tab, Alt+Esc, Alt+F4
+            if (AllowTaskManager && ctrl && k.vkCode == VK_ESCAPE && Down(VK_SHIFT)) return CallNextHookEx(handle, code, w, l);
             if (ctrl && k.vkCode == VK_ESCAPE) return 1;                    // Ctrl+Esc (Start), Ctrl+Shift+Esc (Task Manager)
         }
         return CallNextHookEx(handle, code, w, l);

@@ -24,6 +24,7 @@ sealed class SessionState(int id, string sid)
     public readonly List<DateTimeOffset> BlockerDeaths = new();
     public readonly List<DateTimeOffset> MonitorDeaths = new();
     public bool PoliciesOn;
+    public bool TaskMgrBlocked;
     public bool MustBlock;
     public bool Cooldown;
     public bool SmartMustRun;
@@ -196,8 +197,9 @@ sealed partial class Supervisor
             // Block screen: SYSTEM, in this session.
             if (st.MustBlock)
             {
-                if (Machine.SetBlockPolicies(s.Sid, true, st.PoliciesOn)) Record(TamperKinds.PolicyRemoved, $"lock policy removed during a block ({s.Sid})");
+                if (Machine.SetBlockPolicies(s.Sid, true, st.PoliciesOn, config.BlockTaskManager, st.TaskMgrBlocked)) Record(TamperKinds.PolicyRemoved, $"lock policy removed during a block ({s.Sid})");
                 st.PoliciesOn = true;
+                st.TaskMgrBlocked = config.BlockTaskManager;
                 Keep(st, ref st.Blocker, st.BlockerDeaths, "Shutter.Blocker.exe", $"--session {s.Id}", asSystem: true, TamperKinds.BlockerKilled);
             }
             else

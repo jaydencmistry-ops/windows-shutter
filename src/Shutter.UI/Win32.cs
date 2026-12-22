@@ -46,6 +46,60 @@ public static class Win32
     public static void Cover(Window w, RECT r) =>
         SetWindowPos(Handle(w), HWND_TOPMOST, r.Left, r.Top, r.W, r.H, SWP_SHOWWINDOW);
 
+    /// The same, but directly below `above` (which must be topmost, or we'd stop being topmost too),
+    /// or on top if it's zero. Never takes the focus.
+    public static void CoverBelow(Window w, RECT r, IntPtr above) =>
+        SetWindowPos(Handle(w), above == IntPtr.Zero ? HWND_TOPMOST : above, r.Left, r.Top, r.W, r.H, SWP_SHOWWINDOW | SWP_NOACTIVATE);
+
+    // MARK: Task Manager over the block screen (only when Settings > Block Task Manager is off)
+
+    delegate bool EnumWindowsProc(IntPtr h, IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc proc, IntPtr data);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
+    static readonly IntPtr HWND_NOTOPMOST = new(-2);
+    const uint GW_OWNER = 4, SWP_ASYNCWINDOWPOS = 0x4000;
+
+    /// Windows' own Task Manager's main window, if it's open and not minimised. Matched by full path:
+    /// a copy of something else named Taskmgr.exe doesn't count.
+    public static IntPtr TaskManagerWindow()
+    {
+        var real = System.IO.Path.Combine(Environment.SystemDirectory, "Taskmgr.exe");
+        var pids = new HashSet<int>();
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName("Taskmgr"))
+            using (p)
+            {
+                try { if (string.Equals(p.MainModule?.FileName, real, StringComparison.OrdinalIgnoreCase)) pids.Add(p.Id); } catch { }
+            }
+        var found = IntPtr.Zero;
+        if (pids.Count == 0) return found;
+        EnumWindows((h, _) =>
+        {
+            if (!IsWindowVisible(h) || IsIconic(h) || GetWindow(h, GW_OWNER) != IntPtr.Zero) return true;
+            GetWindowThreadProcessId(h, out var pid);
+            if (!pids.Contains(pid)) return true;
+            found = h;
+            return false;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    public static bool IsTopmost(IntPtr h) => (GetWindowLong(h, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
+
+    /// Async, so a hung window can't hang the block screen.
+    public static void SetTopmost(IntPtr h, bool on) =>
+        SetWindowPos(h, on ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+
+    /// Whether the window in front belongs to the same process as `h` (its dialogs count).
+    public static bool InFront(IntPtr h)
+    {
+        GetWindowThreadProcessId(h, out var a);
+        GetWindowThreadProcessId(GetForegroundWindow(), out var b);
+        return a != 0 && a == b;
+    }
+
     /// No taskbar button and not in Alt+Tab.
     public static void ToolWindow(Window w, bool noActivate = false)
     {

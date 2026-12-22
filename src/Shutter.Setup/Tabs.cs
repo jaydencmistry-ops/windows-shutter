@@ -433,6 +433,9 @@ public sealed partial class MainWindow
             C.Menu(admins, m.Exempt, v => { m.Exempt = v ?? ""; m.Edited(); }, 200, !locked)), 14));
         safety.Children.Add(Spaced(C.Row("Testing mode", m.TestMode ? $"Ctrl+Alt+Win+B pauses a block for {Limits.BailUnlockMinutes} min." : "No bail. Blocks can't be ended early.",
             C.Switch(m.TestMode, v => { m.TestMode = v; m.Edited(); }, !locked)), 14));
+        safety.Children.Add(Spaced(C.Row("Block Task Manager", m.BlockTaskManager ? "Can't be opened while the block screen is up."
+                : "Opens on top of the block screen. An administrator can use it to interrupt a block, and that's recorded.",
+            C.Switch(m.BlockTaskManager, v => { m.BlockTaskManager = v; m.Edited(); }, !locked)), 14));
         var offsets = new List<(string, int?)> { ("Follow this PC", null) };
         offsets.AddRange(Schedule.AllOffsets.Select(o => ($"{Schedule.OffsetLabel(o)}    {DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromMinutes(o)):HH:mm}", (int?)o)));
         safety.Children.Add(Spaced(C.Row("Time zone", m.Offset == null ? "Follows the PC. Only an administrator can change the PC's time zone, and every change is recorded." : $"Fixed at UTC {Schedule.OffsetLabel(m.Offset.Value)}.",

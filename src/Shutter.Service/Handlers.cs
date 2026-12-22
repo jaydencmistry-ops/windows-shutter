@@ -261,6 +261,7 @@ sealed partial class Supervisor
             VetoReply = st.VetoReply,
             VetoBusy = st.VetoBusy,
             TestBuild = TestInstall,
+            AllowTaskManager = !config.BlockTaskManager,
         };
         // Soft mode: say plainly what was forced open recently.
         if (config.Mode == ProtectionMode.Soft)

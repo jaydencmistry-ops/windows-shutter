@@ -46,7 +46,7 @@ public sealed class Model
     public Row ChangeWindow = new() { Start = 17 * 60, End = 21 * 60 };
     public List<FreeTime> FreeTimes = new();
     public string Goals = "", ApiKey = "", SocialText = "";
-    public bool SocialOn, CostReport, UpdateCheck = true, TestMode = true;
+    public bool SocialOn, CostReport, UpdateCheck = true, TestMode = true, BlockTaskManager = true;
     public Negotiation Negotiation = Negotiation.Standard;
     public ProtectionMode Mode = ProtectionMode.Strict;
     public string Exempt = "";          // a SID, or ""
@@ -95,7 +95,7 @@ public sealed class Model
         UseChangeWindow = c.ChangeWindow != null;
         ChangeWindow = c.ChangeWindow is { } w ? Row.From(w) : new Row { Start = 17 * 60, End = 21 * 60 };
         Goals = c.Goals; CostReport = c.CostReport; UpdateCheck = c.UpdateCheck;
-        Negotiation = c.Negotiation; Mode = c.Mode;
+        Negotiation = c.Negotiation; Mode = c.Mode; BlockTaskManager = c.BlockTaskManager;
         SocialOn = c.SocialSites.Count > 0;
         SocialText = string.Join(", ", c.SocialSites.Count > 0 ? c.SocialSites : Rules.DefaultSocialSites.ToList());
         Exempt = c.Exempt.FirstOrDefault() ?? "";
@@ -111,7 +111,7 @@ public sealed class Model
         SmartRanges = SmartRows.Where(r => r.Start != r.End && r.Days.Count > 0).Select(r => r.Range).ToList(),
         ChangeWindow = UseChangeWindow ? new BlockRange(ChangeWindow.Start, ChangeWindow.End) : null,
         Goals = Goals.Trim(), CostReport = CostReport, UpdateCheck = UpdateCheck,
-        Negotiation = Negotiation, Mode = Mode,
+        Negotiation = Negotiation, Mode = Mode, BlockTaskManager = BlockTaskManager,
         SocialSites = SocialOn ? SocialText.Split(',', ' ', '\n').Select(x => x.Trim().ToLowerInvariant()).Where(x => x.Contains('.')).Distinct().ToList() : new(),
         Exempt = Exempt.Length > 0 ? new(new[] { Exempt }, StringComparer.OrdinalIgnoreCase) : new(StringComparer.OrdinalIgnoreCase),
         PinnedTimeZone = Offset is { } m ? Schedule.FixedZone(m) : null,

@@ -88,6 +88,8 @@ public sealed class BlockStatusReply
     public string? VetoReply { get; set; }
     public bool VetoBusy { get; set; }
     public bool TestBuild { get; set; }
+    /// Settings > Block Task Manager is off: let it open, above the block screen.
+    public bool AllowTaskManager { get; set; }
     /// Soft mode: "Shutter was forced open at 23:14 on Tuesday" lines since the last block.
     public List<string> TamperNotes { get; set; } = new();
 }

@@ -156,6 +156,14 @@ sealed class CoverWindow : Window
     protected override void OnDeactivated(EventArgs e)
     {
         base.OnDeactivated(e);
-        if (Primary) Dispatcher.BeginInvoke(() => { Win32.Cover(this, Display.Bounds); Activate(); });
+        if (Primary) Dispatcher.BeginInvoke(async () =>
+        {
+            if (owner.AllowTaskManager)
+            {
+                await Task.Delay(300); // give Task Manager's window time to appear in front
+                if (closing || owner.ArrangeWithTaskManager()) return;
+            }
+            Win32.Cover(this, Display.Bounds); Activate();
+        });
     }
 }
