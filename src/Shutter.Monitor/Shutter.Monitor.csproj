@@ -10,6 +10,7 @@
     <SelfContained>true</SelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Shutter.Monitor</AssemblyName>
+    <ApplicationIcon>..\..\assets\WindowsShutter.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Shutter.UI\Shutter.UI.csproj" />

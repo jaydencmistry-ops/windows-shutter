@@ -16,8 +16,9 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved. Windows Shutter™ is a t
 | `src/Shutter.Monitor` | Runs as the user: reads the front window and browser URL, shows the warning and notice panels |
 | `src/Shutter.Setup` | The settings app: onboarding, Schedule, Smart block, Time off, Settings |
 | `src/Shutter.UI` | Paper and Ember colours and the shared pill buttons and fields |
-| `tests/Shutter.Core.Tests` | 55 tests |
+| `tests/Shutter.Core.Tests` | Unit tests |
 | `installer/` | WiX MSI |
+| `assets/`, `tools/make_icon.py` | The app icon and the script that draws it |
 | `tools/install-dev.ps1` | Install the published `app` folder in a VM without the MSI |
 | `docs/WEAK_POINTS.md` | Every MacBricker bug and bypass, and how this handles it |
 | `docs/VM_TESTS.md` | What to check on Windows 11 |

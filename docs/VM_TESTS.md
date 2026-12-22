@@ -71,6 +71,7 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 6.4 Same three with an OpenAI key (gpt-6-luna / gpt-6.2-sol) (T6).
 
 ## 7. Looks
+- [ ] 7.0 The WS icon shows on the Start menu entry, taskbar, title bar, Alt+Tab, Task Manager, Settings > Apps > Installed apps, and the 5-minute warning's notification. Check light and dark taskbars. If an update still shows the old blank icon, sign out and in (Windows caches icons).
 - [ ] 7.1 Every screen reads "AI", not Claude/Opus/Sonnet/Haiku, except key help and billing messages (T3).
 - [ ] 7.2 Paper (light) and Ember (dark) follow Windows' setting; Settings > Appearance overrides it.
 - [ ] 7.3 Timeline: drag a colour on, drag a bar, its ends, to another day, Delete, Ctrl+Z, Ctrl+Y, right-click menu, typed times.

@@ -25,6 +25,10 @@
     </Property>
     <Launch Condition="Installed OR (WINBUILD &gt;= 22000)" Message="Windows Shutter needs Windows 11." />
 
+    <!-- Settings > Apps > Installed apps. The Start menu shortcut uses Shutter.Setup.exe's own icon. -->
+    <Icon Id="ShutterIcon.ico" SourceFile="$(var.Assets)\WindowsShutter.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ShutterIcon.ico" />
+
     <Property Id="ARPHELPLINK" Value="https://macbricker.co.uk/windows.html" />
     <Property Id="ARPURLINFOABOUT" Value="https://macbricker.co.uk/windows.html" />
     <Property Id="ARPCOMMENTS" Value="Beta testing version" />

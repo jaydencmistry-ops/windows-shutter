@@ -10,6 +10,7 @@
     <SelfContained>true</SelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Shutter.Setup</AssemblyName>
+    <ApplicationIcon>..\..\assets\WindowsShutter.ico</ApplicationIcon>
     <Product>Windows Shutter (Beta)</Product>
   </PropertyGroup>
   <ItemGroup>

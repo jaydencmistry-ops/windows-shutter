@@ -4,7 +4,7 @@
   <PropertyGroup>
     <ShutterVersion Condition="'$(ShutterVersion)' == ''">0.1.4</ShutterVersion>
     <OutputName>WindowsShutter-$(ShutterVersion)-beta</OutputName>
-    <DefineConstants>Version=$(ShutterVersion);AppDir=$(MSBuildThisFileDirectory)..\out\app</DefineConstants>
+    <DefineConstants>Version=$(ShutterVersion);AppDir=$(MSBuildThisFileDirectory)..\out\app;Assets=$(MSBuildThisFileDirectory)..\assets</DefineConstants>
     <Platform>x64</Platform>
     <InstallerPlatform>x64</InstallerPlatform>
     <SuppressValidation>false</SuppressValidation>

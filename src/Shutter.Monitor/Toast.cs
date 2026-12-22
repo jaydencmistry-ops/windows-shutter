@@ -14,8 +14,8 @@ static class Toast
 {
     const uint NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2;
     const uint NIF_ICON = 0x2, NIF_TIP = 0x4, NIF_INFO = 0x10;
-    const uint NIIF_WARNING = 0x2;
-    const int IDI_WARNING = 32515;
+    const uint NIIF_USER = 0x4;
+    const int IDI_APPLICATION = 32512; // also the ID the C# compiler gives ApplicationIcon
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct NOTIFYICONDATA
@@ -36,6 +36,14 @@ static class Toast
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern bool Shell_NotifyIcon(uint msg, ref NOTIFYICONDATA data);
     [DllImport("user32.dll")] static extern IntPtr LoadIcon(IntPtr inst, IntPtr name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string? name);
+
+    /// Our own icon; Windows' plain one if it can't be read.
+    static IntPtr AppIcon()
+    {
+        var own = LoadIcon(GetModuleHandle(null), IDI_APPLICATION);
+        return own != IntPtr.Zero ? own : LoadIcon(IntPtr.Zero, IDI_APPLICATION);
+    }
 
     static HwndSource? window;
     static uint nextId = 100;
@@ -51,11 +59,11 @@ static class Toast
                 hWnd = window.Handle,
                 uID = nextId++,
                 uFlags = NIF_ICON | NIF_TIP | NIF_INFO,
-                hIcon = LoadIcon(IntPtr.Zero, IDI_WARNING),
+                hIcon = AppIcon(),
                 szTip = "Windows Shutter",
                 szInfo = text.Length > 255 ? text[..255] : text,
                 szInfoTitle = title.Length > 63 ? title[..63] : title,
-                dwInfoFlags = NIIF_WARNING,
+                dwInfoFlags = NIIF_USER,
             };
             if (!Shell_NotifyIcon(NIM_ADD, ref d)) return;
             // Take the tray icon away again once the toast has had its moment.
