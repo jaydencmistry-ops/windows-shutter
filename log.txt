@@ -1,0 +1,35 @@
+D:\a\windows-shutter\windows-shutter\tools\Shutter.Snapshots\Shutter.Snapshots.csproj : warning NU1510: PackageReference System.Drawing.Common will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item.
+D:\a\windows-shutter\windows-shutter\tools\Shutter.Snapshots\Shutter.Snapshots.csproj : warning NU1510: PackageReference System.Drawing.Common will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item.
+schedule-light  1164x781  popups 0
+smart-light  1164x781  popups 0
+timeoff-light  1164x781  popups 0
+settings-light  1164x781  popups 0
+settings-end-light  1164x781  popups 0
+schedule-selected-light  1164x781  popups 0
+menu-bar-light  1164x781  popups 1
+screen-menu-bar-light  1920x1080
+menu-empty-light  1164x781  popups 1
+dropdown-light  1164x781  popups 1
+screen-dropdown-light  1920x1080
+onboarding-1-light  1164x781  popups 0
+onboarding-2-light  1164x781  popups 0
+onboarding-3-light  1164x781  popups 0
+onboarding-4-light  1164x781  popups 0
+warning-light  380x179  popups 0
+schedule-dark  1164x781  popups 0
+smart-dark  1164x781  popups 0
+timeoff-dark  1164x781  popups 0
+settings-dark  1164x781  popups 0
+settings-end-dark  1164x781  popups 0
+schedule-selected-dark  1164x781  popups 0
+menu-bar-dark  1164x781  popups 1
+screen-menu-bar-dark  1920x1080
+menu-empty-dark  1164x781  popups 1
+dropdown-dark  1164x781  popups 1
+screen-dropdown-dark  1920x1080
+onboarding-1-dark  1164x781  popups 0
+onboarding-2-dark  1164x781  popups 0
+onboarding-3-dark  1164x781  popups 0
+onboarding-4-dark  1164x781  popups 0
+warning-dark  380x179  popups 0
+exit 0
