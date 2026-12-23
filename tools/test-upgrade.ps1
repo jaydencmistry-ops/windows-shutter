@@ -14,7 +14,7 @@ function Check($what, $ok, $detail = '') {
 function Msi($verb, $file, $log, $ui = "/qn", $extra = "") {
   $p = Start-Process msiexec.exe -ArgumentList "$verb `"$file`" $ui /norestart /l*v `"$log`" $extra" -PassThru
   $t = [Diagnostics.Stopwatch]::StartNew(); $gap = 0.0; $seen = $null
-  while (-not $p.HasExited -and $t.Elapsed.TotalMinutes -lt 3) {
+  while (-not $p.HasExited -and $t.Elapsed.TotalMinutes -lt 1.5) {
     Start-Sleep -Milliseconds 250
     if (Get-Process Shutter.Blocker -ErrorAction SilentlyContinue) { $seen = $t.Elapsed.TotalSeconds }
     elseif ($null -ne $seen) { $gap = [Math]::Max($gap, $t.Elapsed.TotalSeconds - $seen) }
@@ -23,6 +23,11 @@ function Msi($verb, $file, $log, $ui = "/qn", $extra = "") {
     "msiexec is still going: a window is waiting?"
     Get-Process | Where-Object MainWindowTitle | ForEach-Object { "  window: $($_.ProcessName) '$($_.MainWindowTitle)'" }
     Get-Content $log -Tail 12
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+    $root = [Windows.Automation.AutomationElement]::RootElement
+    foreach ($w in $root.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
+      if ($w.Current.Name -match 'PCBricker|Installer') { $w.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "    [$($_.Current.ControlType.ProgrammaticName)] $($_.Current.Name)" } }
+    }
     $script:exit = -1; return
   }
   "msiexec $verb exit $($p.ExitCode) after $([int]$t.Elapsed.TotalSeconds) s, longest time without a block screen $([Math]::Round($gap, 1)) s"
@@ -52,7 +57,7 @@ $before = @{}; foreach ($f in 'schedule.conf','variant','apikey.dat') { $before[
 Msi '/i' $NewMsi "$env:TEMP\new.log" $Ui $Extra
 Check 'new version installs' ($script:exit -in 0, 3010) "exit $($script:exit)"
 Start-Sleep 12
-Get-Content "$env:TEMP\new.log" | Select-String 'StopOld|WixQuietExec|RestartManager|FilesInUse|1603|reboot' | Select-Object -First 30
+Get-Content "$env:TEMP\new.log" | Select-String 'WixQuietExec: |in use|1603|FilesInUse' | Select-Object -First 20
 $apps = @(Apps)
 Check 'one app in Installed apps' ($apps.Count -eq 1) (($apps | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" }) -join ', ')
 Check 'called PCBricker' ($apps.Count -and $apps[0].DisplayName -like 'PCBricker*')
@@ -74,6 +79,10 @@ Check 'installs over itself' ($script:exit -in 0, 3010) "exit $($script:exit)"
 Start-Sleep 8
 Check 'still one app' (@(Apps).Count -eq 1)
 Check 'still blocking' ([bool](Running Shutter.Blocker))
+Msi '/fa' $NewMsi "$env:TEMP\repair.log"
+Check 'repairs' ($script:exit -in 0, 3010) "exit $($script:exit)"
+Start-Sleep 8
+Check 'still blocking after a repair' ([bool](Running Shutter.Blocker))
 "== Service log"
 Get-Content "$data\service.log" -Tail 40
 "$script:bad failed"
