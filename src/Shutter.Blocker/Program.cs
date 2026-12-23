@@ -28,6 +28,7 @@ public static class Program
         if (!first) return 0;
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        UI.Ui.Install(UI.Theme.Ember);
         var screen = new BlockScreen(session, preview: args.Contains("--preview"));
         app.Startup += (_, _) => screen.Start();
         return app.Run();
@@ -152,10 +153,12 @@ public sealed class BlockScreen
 #endif
     };
 
-    public async Task Appeal(string text)
+    /// True if the AI judged it. False (no internet, no credit): the block screen gives the text back.
+    public async Task<bool> Appeal(string text)
     {
-        if (preview) return;
-        await pipe.Call(Ops.AppealVeto, new { session, text }, timeout: TimeSpan.FromSeconds(120));
+        if (preview) return false;
+        var r = await pipe.Call(Ops.AppealVeto, new { session, text }, timeout: TimeSpan.FromSeconds(120));
+        return r?.Data?["judged"]?.GetValue<bool>() ?? false;
     }
 
     public void Asking(bool on) => asking = on;
@@ -180,7 +183,7 @@ public sealed class BlockScreen
             {
                 foreach (var w in windows) w.BailNote("Bailing…");
                 var r = await pipe.Call(Ops.Bail, new { via });
-                var msg = r == null ? "Bail failed: the Windows Shutter service didn't answer. Try again in a few seconds."
+                var msg = r == null ? $"Bail failed: the {Brand.Name} service didn't answer. Try again in a few seconds."
                     : !r.Ok ? $"Bail refused: {r.Error}" : null;
                 foreach (var w in windows) w.BailNote(msg);
                 await Tick();

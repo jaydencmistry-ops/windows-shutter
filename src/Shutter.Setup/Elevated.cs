@@ -62,7 +62,7 @@ public static class Elevated
             if (job == null) return 1;
             using var pipe = new PipeClient();
             var t = TimeSpan.FromSeconds(120);
-            var reply = pipe.Call(job.Op, job.Args, default, t).GetAwaiter().GetResult() ?? Response.Fail("Couldn't reach the Windows Shutter service.");
+            var reply = pipe.Call(job.Op, job.Args, default, t).GetAwaiter().GetResult() ?? Response.Fail($"Couldn't reach the {Brand.Name} service.");
             job.Reply = reply;
             job.Args = null; // don't leave the API key on disk any longer than needed
             File.WriteAllText(file, Json.Serialize(job));

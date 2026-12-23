@@ -1,6 +1,6 @@
 # Weak points checklist
 
-Every bug, confusion and bypass that MacBricker had to fix, and how Windows Shutter handles it from the first build. Each item says where it lives in the code and how it's tested. **Unit** = `tests/Shutter.Core.Tests` (runs anywhere, 63 passing on 14 Dec 2026). **VM** = a step in [VM_TESTS.md](VM_TESTS.md), because it needs real Windows.
+Every bug, confusion and bypass that MacBricker had to fix, and how PCBricker handles it from the first build. Each item says where it lives in the code and how it's tested. **Unit** = `tests/Shutter.Core.Tests` (runs anywhere, 63 passing on 14 Dec 2026). **VM** = a step in [VM_TESTS.md](VM_TESTS.md), because it needs real Windows.
 
 Copyright (c) 2026 Jayden Mistry. All rights reserved.
 
@@ -37,7 +37,7 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 
 ## Smart block changes asked for on 14 Dec 2026 (also made in MacBricker)
 
-| # | Change | Windows Shutter | Test |
+| # | Change | PCBricker | Test |
 |---|---|---|---|
 | W21 | **Final check at 0:00.** The lock used to start the moment the countdown ended, so someone who went back to work after the last check (up to 80 s earlier) still got locked. Now one last look decides: back on task pauses the warning as usual; off task, unsure, nothing in front, an error, or no answer within 12 s locks as before. The final check adds no strike and can't start a social lock. Explanations are refused while it runs; "no real effort" still locks with no final check | `SmartEngine.Tick` (final check), `CheckAsync`, `Limits.FinalCheckTimeout` | Unit `WarningRunsOutToCooldown`, `W21_*`, `TrollingLocksNow`; VM 4.11-4.13 |
 | W22 | **6 explanations a day** (was 4) | `Limits.AppealsPerDay`; the panel reads "N of 6 explanations left today" | Unit `W22_SixExplanationsADay`; VM 4.14 |
@@ -58,9 +58,9 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 
 ## MacBricker TODO items, built here first
 
-These are done in Windows Shutter and still open for the Mac in `TODO.md`.
+These are done in PCBricker and still open for the Mac in `TODO.md`.
 
-| # | TODO item | Windows Shutter | Test |
+| # | TODO item | PCBricker | Test |
 |---|---|---|---|
 | T1 | Sleep block veto on Sonnet 5.6 (high, 4,096 max tokens since 21 Dec 2026), keep fallbacks; any stop but end_turn (refusal, max_tokens, schema_enforcement_failed) is a bad reply, never an approval | `Prompts.RequestVetoAsync` | VM 6.2 (needs OK for live calls) |
 | T2 | Explanation judging on Haiku (high) | `Prompts.JudgeAppealAsync` | Unit `T2_AppealsGoToHaikuAtHighEffort`, VM 6.1 |

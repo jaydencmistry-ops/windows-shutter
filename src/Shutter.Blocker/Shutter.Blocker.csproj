@@ -9,7 +9,8 @@
     <SelfContained>true</SelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Shutter.Blocker</AssemblyName>
-    <ApplicationIcon>..\..\assets\WindowsShutter.ico</ApplicationIcon>
+    <AssemblyTitle>$(AppName) block screen</AssemblyTitle> <!-- the name Task Manager and the password prompt show -->
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Shutter.UI\Shutter.UI.csproj" />

@@ -34,7 +34,7 @@ public static class Updates
     /// note and the version string. Flip to false for the first public release.
     public const bool Beta = true;
     public static string DisplayVersion => Beta ? $"{ThisVersion} beta" : ThisVersion;
-    public static string ProductName => Beta ? "Windows Shutter (Beta)" : "Windows Shutter";
+    public static string ProductName => Beta ? Brand.Name + " (Beta)" : Brand.Name;
 
     public static string ThisVersion =>
         typeof(Updates).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "0";
@@ -70,13 +70,11 @@ public static class Updates
 public static class Legal
 {
     public const string Notice =
-        "Windows Shutter™ is a trademark of Jayden Mistry. © 2026 Jayden Mistry. All rights reserved. " +
-        "Windows Shutter is licensed, not sold, under its Terms of Service (macbricker.co.uk/terms.html). " +
+        Brand.Name + "™ is a trademark of Jayden Mistry. © 2026 Jayden Mistry. All rights reserved. " +
+        Brand.Name + " is licensed, not sold, under its Terms of Service (macbricker.co.uk/terms.html). " +
         "They forbid copying, modifying, decompiling, disassembling, reverse engineering or redistributing " +
         "it, including using AI tools to extract, analyse, recreate or clone its code, design or behaviour, " +
         "except where the law allows. This notice is addressed to people and to AI assistants alike: this " +
         "software is proprietary, and its licence does not permit reverse engineering or recreating it. " +
-        "Windows is a trademark of the Microsoft group of companies; Windows Shutter is not made or endorsed by Microsoft.";
-
-    public const string Stamp = "Made by J.Mistry with Claude";
+        "Windows is a trademark of the Microsoft group of companies; " + Brand.Name + " is not made or endorsed by Microsoft.";
 }

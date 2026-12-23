@@ -7,6 +7,7 @@
     <RootNamespace>Shutter.UI</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="..\..\assets\app.ico" Link="icon.ico" />
     <ProjectReference Include="..\Shutter.Core\Shutter.Core.csproj" />
   </ItemGroup>
 </Project>

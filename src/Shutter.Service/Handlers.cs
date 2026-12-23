@@ -87,10 +87,10 @@ sealed partial class Supervisor
                 if (text.Length == 0) return Response.With(null);
                 st.VetoBusy = true;
                 st.VetoReply = "Asking…";
-                var (_, reply) = await Veto(st.Sid, text, current: true);
+                var (_, reply, judged) = await Veto(st.Sid, text, current: true);
                 st.VetoReply = reply;
                 st.VetoBusy = false;
-                return Response.With(null);
+                return Response.With(new { judged });
             }
             case Ops.Bail:
             {
@@ -111,7 +111,8 @@ sealed partial class Supervisor
             // ---------- Setup ----------
             case Ops.Status: return Response.With(Status(c));
             case Ops.Admins: return Response.With(Native.LocalAdmins().Select(a => new AdminAccount { Sid = a.Sid, Name = a.Name }).ToList());
-            case Ops.TestKey: return Response.With(await ai.TestKeyAsync(r.Str("key", 500) ?? ""));
+            case Ops.TestKey: // no key sent: the installed one, which Setup never sees
+                return Response.With(await ai.TestKeyAsync(r.Str("key", 500) is { Length: > 0 } typed ? typed : Machine.LoadKey(paths)));
             case Ops.CancelBail: CancelBail(c.Sid); User(c.Sid).Log("bail cancelled"); return Response.With(null);
 
             case Ops.Save:
@@ -124,7 +125,7 @@ sealed partial class Supervisor
                 var unchanged = text == configText && variant == (TestInstall ? "test" : "release") && key.Length == 0;
                 // A plain re-save loosens nothing, so it may run any time (install.sh's rule).
                 if (!unchanged && !Rules.CanChange(config, screen, Now, BailUntil(screen)))
-                    return Response.Fail($"Settings are locked. They can only be changed {config.ChangeWindow?.Text} (or from the exempt account).");
+                    return Response.Fail($"Settings are locked. They can only be changed {config.ChangeWindow?.Spoken} (or from the exempt account).");
                 var parsed = Schedule.Parse(text);
                 if (parsed.Ranges.Count == 0) return Response.Fail("Add a sleep block.");
                 if (parsed.SmartRanges.Count > 0 && key.Length == 0 && Machine.LoadKey(paths).Length == 0)
@@ -144,7 +145,7 @@ sealed partial class Supervisor
                 if (!c.ElevatedAdmin) return Response.Fail("Uninstalling needs an administrator's password.");
                 var screen = ScreenUser(c);
                 if (!Rules.CanChange(config, screen, Now, BailUntil(screen)))
-                    return Response.Fail($"Settings are locked. Uninstall works {config.ChangeWindow?.Text} (or from the exempt account).");
+                    return Response.Fail($"Settings are locked. Uninstall works {config.ChangeWindow?.Spoken} (or from the exempt account).");
                 ServiceLog.Write($"uninstall requested by {c.Sid}");
                 _ = Task.Run(async () => { await Task.Delay(500); Uninstall(); });
                 return Response.With(null);
@@ -170,19 +171,19 @@ sealed partial class Supervisor
             {
                 var u = User(c.Sid);
                 var key = Machine.LoadKey(paths);
-                if (key.Length == 0) return Response.With(new { approved = false, reply = "No API key is installed." });
+                if (key.Length == 0) return Response.With(new { approved = false, judged = false, reply = "No API key is installed." });
                 try
                 {
                     var all = u.AllFreeTimes();
                     var (f, reply) = await Prompts.RequestFreeTimeAsync(u.Ai, key, r.Str("text", 1000) ?? "", config,
                         u.FreeTimes(Now), Rules.FreeTimesLeft(all, u.Ledger(), Now), Now);
                     var text = r.Str("text", 1000);
-                    if (f == null) { u.Log($"free time refused  asked: \"{text}\"  reply: {reply}"); return Response.With(new { approved = false, reply }); }
+                    if (f == null) { u.Log($"free time refused  asked: \"{text}\"  reply: {reply}"); return Response.With(new { approved = false, judged = true, reply }); }
                     u.SaveFreeTimes(u.FreeTimes(Now).Append(f), Now);
                     u.Log($"FREE TIME BOOKED {Schedule.DescribeFreeTime(f, config.TimeZone)} ({f.Reason})  asked: \"{text}\"");
-                    return Response.With(new { approved = true, reply = $"{f.Reason}: {Schedule.DescribeFreeTime(f, config.TimeZone)}. {reply}" });
+                    return Response.With(new { approved = true, judged = true, reply = $"{f.Reason}: {Schedule.DescribeFreeTime(f, config.TimeZone)}. {reply}" });
                 }
-                catch (AiException e) { return Response.With(new { approved = false, reply = AiFailText(e, key) }); }
+                catch (AiException e) { return Response.With(new { approved = false, judged = false, reply = AiFailText(e, key) }); }
             }
             case Ops.PlaceFree:
             {
@@ -202,8 +203,8 @@ sealed partial class Supervisor
             case Ops.RequestVeto:
             {
                 if (!c.ElevatedAdmin) return Response.Fail("Lifting a sleep block needs an administrator's password.");
-                var (ok, reply) = await Veto(ScreenUser(c), r.Str("text", 1000) ?? "", current: false);
-                return Response.With(new { approved = ok, reply });
+                var (ok, reply, judged) = await Veto(ScreenUser(c), r.Str("text", 1000) ?? "", current: false);
+                return Response.With(new { approved = ok, judged, reply });
             }
             case Ops.SetCategory:
             {
@@ -232,7 +233,7 @@ sealed partial class Supervisor
                         if (File.Exists(f)) z.CreateEntryFromFile(f, Path.GetFileName(f));
                     var info = z.CreateEntry("about.txt");
                     using var w = new StreamWriter(info.Open());
-                    w.WriteLine($"Windows Shutter {Updates.ThisVersion} ({(TestInstall ? "test" : "release")}), {RuntimeInformation.OSDescription}, {config.Mode} mode, {Now:o}");
+                    w.WriteLine($"{Brand.Name} {Updates.ThisVersion} ({(TestInstall ? "test" : "release")}), {RuntimeInformation.OSDescription}, {config.Mode} mode, {Now:o}");
                 }
                 return Response.With(zip);
             }
@@ -270,26 +271,27 @@ sealed partial class Supervisor
         return reply;
     }
 
-    async Task<(bool, string)> Veto(string sid, string text, bool current)
+    /// Judged is false when the AI never answered, so the typed text can be given back.
+    async Task<(bool Ok, string Reply, bool Judged)> Veto(string sid, string text, bool current)
     {
         var u = User(sid);
         var key = Machine.LoadKey(paths);
-        if (key.Length == 0) return (false, "No API key is installed.");
+        if (key.Length == 0) return (false, "No API key is installed.", false);
         var today = Schedule.DayString(Now, config.TimeZone);
         var asked = (File.Exists(paths.VetoLog) ? File.ReadAllLines(paths.VetoLog) : Array.Empty<string>())
             .Count(l => l.Contains($" {sid} ") && l.Contains("asked:") && l.Contains($"day={today}"));
-        if (asked >= Limits.VetoRequestsPerDay) return (false, "That's 3 veto requests today. Try again tomorrow.");
+        if (asked >= Limits.VetoRequestsPerDay) return (false, "That's 3 veto requests today. Try again tomorrow.", false);
         void Audit(string line) => TextLog.Append(paths.VetoLog, $"{sid} day={today} {line}");
         try
         {
             var past = AllVetoes(sid);
             var (v, reply) = await Prompts.RequestVetoAsync(u.Ai, key, text, config, past, Now, current);
-            if (v == null) { Audit($"veto refused{(current ? " (from block screen)" : "")}  asked: \"{text}\"  reply: {reply}"); return (false, reply); }
+            if (v == null) { Audit($"veto refused{(current ? " (from block screen)" : "")}  asked: \"{text}\"  reply: {reply}"); return (false, reply, true); }
             Json.Write(paths.Vetoes(sid), past.Append(v).ToList(), pretty: true);
             Audit($"VETO GRANTED{(v.Until is { } until ? $" (from block screen, supervised until {Schedule.Hhmm(until, config.TimeZone)}: {v.Scope})" : "")} {Schedule.DescribeVeto(v, config)} ({v.Reason})  asked: \"{text}\"  reply: {reply}");
-            return (true, reply.Length > 0 ? reply : v.Until is { } u2 ? $"Lifted until {Schedule.Hhmm(u2, config.TimeZone)} for {v.Scope}." : $"Sleep block lifted for {Schedule.DescribeVeto(v, config)}: {v.Reason}.");
+            return (true, reply.Length > 0 ? reply : v.Until is { } u2 ? $"Lifted until {Schedule.Hhmm(u2, config.TimeZone)} for {v.Scope}." : $"Sleep block lifted for {Schedule.DescribeVeto(v, config)}: {v.Reason}.", true);
         }
-        catch (AiException e) { return (false, AiFailText(e, key)); }
+        catch (AiException e) { return (false, AiFailText(e, key), false); }
     }
 
     static string AiFailText(AiException e, string key) => e.Kind switch
@@ -308,6 +310,7 @@ sealed partial class Supervisor
         var u = User(sid);
         var tz = config.TimeZone;
         var installed = File.Exists(paths.Config);
+        var key = Machine.LoadKey(paths);
         var bail = BailUntil(sid);
         var locked = installed && !Rules.CanChange(config, sid, Now, bail);
         var all = u.AllFreeTimes();
@@ -329,11 +332,12 @@ sealed partial class Supervisor
             Installed = installed,
             Version = Updates.ThisVersion,
             ConfigText = configText,
-            HasKey = Machine.LoadKey(paths).Length > 0,
+            HasKey = key.Length > 0,
+            KeyKind = Keys.Kind(key),
             TestInstall = TestInstall,
             Locked = locked,
             LockedOpens = config.ChangeWindow?.StartText ?? "",
-            LockedWindow = config.ChangeWindow is { } w ? $"{w.Text} ({Schedule.DescribeZone(config)})" : "",
+            LockedWindow = config.ChangeWindow is { } w ? $"{w.Spoken} ({Schedule.DescribeZone(config)})" : "",
             BailUntil = bail,
             Exempt = exempt,
             BlockingNow = block != null && bail == null && !exempt,

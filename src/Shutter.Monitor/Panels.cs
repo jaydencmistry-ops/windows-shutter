@@ -50,7 +50,7 @@ abstract class Panel : Window
 
 sealed class WarningPanel : Panel
 {
-    public event Action<string>? Submitted;
+    readonly Func<string, Task> send;
     public readonly int Generation;
     readonly bool explainOff, lift;
     readonly TextBlock title, countdown, reason, replyText, left;
@@ -60,11 +60,14 @@ sealed class WarningPanel : Panel
     readonly List<FrameworkElement> expandedOnly = new();
     readonly StackPanel stack;
     bool compact, busy, followUp;
+    bool sending;      // waiting for the service to answer
+    string? sent;      // what was sent, until we know the AI judged it
     int appealsLeft = Limits.AppealsPerDay;
     readonly string fullTitle, compactTitle;
 
-    public WarningPanel(Theme t, PanelSnapshot s) : base(t, 380)
+    public WarningPanel(Theme t, PanelSnapshot s, Func<string, Task> send) : base(t, 380)
     {
+        this.send = send;
         Generation = s.Generation;
         explainOff = s.ExplainOff;
         lift = s.LiftScope != null;
@@ -82,18 +85,18 @@ sealed class WarningPanel : Panel
 
         reason = Ui.Text(s.Reason, 13, Theme.B(t.T2));
         var lockNote = Ui.Text(s.LiftScope is { } scope ? $"Allowed: {scope}. Switch back, or the sleep block returns."
-            : explainOff ? "Switch back, or it locks for 10 minutes." : "Switch back or explain, or it locks for 10 minutes.", 11.5, Theme.B(t.T3));
+            : explainOff ? "Switch back, or it locks for 10 minutes." : "Switch back or explain, or it locks for 10 minutes.", 12, Theme.B(t.T3));
 
-        (fieldBox, field) = Ui.Field(t, s.Asks ? "e.g. Khan Academy video for maths homework" : "Why is this work?");
+        (fieldBox, field) = Ui.Field(t, s.Asks ? "e.g. Tutorial for the spreadsheet I'm building" : "Why is this work?", grows: true, maxHeight: 110);
         button = Ui.Pill(t, "Explain", primary: true, click: Submit);
         field.KeyDown += (_, e) => { if (e.Key == Key.Enter) Submit(); };
         var row = new DockPanel();
-        DockPanel.SetDock(button, Dock.Right); button.Margin = new Thickness(8, 0, 0, 0);
+        DockPanel.SetDock(button, Dock.Right); button.Margin = new Thickness(8, 0, 0, 0); button.VerticalAlignment = VerticalAlignment.Bottom;
         row.Children.Add(button); row.Children.Add(fieldBox);
 
         replyText = Ui.Text("", 13, Theme.B(t.T1));
         replyText.Visibility = Visibility.Collapsed;
-        left = Ui.Text("", 11, Theme.B(t.T3), wrap: false);
+        left = Ui.Text("", 11.5, Theme.B(t.T3), wrap: false);
         dismiss = Ui.Link(t, "Dismiss", Theme.B(t.T2), 12, Collapse);
         dismiss.FontWeight = Theme.W(500);
         var bottom = new DockPanel();
@@ -117,7 +120,13 @@ sealed class WarningPanel : Panel
         countdown.Text = Schedule.FormatDuration(Math.Max(s.LeftSeconds, 0));
         if (reason.Text != s.Reason) reason.Text = s.Reason;
         appealsLeft = s.AppealsLeft; followUp = s.FollowUp;
-        SetBusy(s.Busy);
+        SetBusy(s.Busy || sending);
+        if (sent != null && !busy)
+        {
+            // The AI never judged it (no internet, no credit): give the words back, so they needn't be typed twice.
+            if (!s.Judged && field.Text.Length == 0) { field.Text = sent; field.CaretIndex = sent.Length; }
+            sent = null;
+        }
         SetReply(s.Reply);
         left.Text = explainOff ? ""
             : followUp ? $"Answering is free · {appealsLeft} left today"
@@ -127,11 +136,10 @@ sealed class WarningPanel : Panel
 
     void SetBusy(bool b)
     {
-        var was = busy; busy = b;
+        busy = b;
         var can = appealsLeft > 0 || followUp;
         field.IsEnabled = !b && can; button.IsEnabled = !b && can;
         button.Content = b ? "Checking…" : followUp ? "Reply" : "Explain";
-        if (b && !was) field.Text = "";
     }
 
     void SetReply(string r)
@@ -140,12 +148,31 @@ sealed class WarningPanel : Panel
         replyText.Visibility = r.Length == 0 || compact ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    void Submit()
+    async void Submit()
     {
-        var text = field.Text.Trim();
+        var text = Core.Ai.AiText.Tidy(field.Text).Trim();
         if (text.Length == 0 || busy) return;
+        sent = text; sending = true;
+        field.Text = "";
         SetBusy(true);
-        Submitted?.Invoke(text);
+        try { await send(text); } finally { sending = false; }
+    }
+
+    /// Setup's "Preview the warning": the real panel with made-up words. Locks nothing, sends nothing.
+    public static void Preview(Action done)
+    {
+        var t = Theme.Current;
+        Ui.Install(t);
+        var ends = DateTimeOffset.UtcNow.AddSeconds(30);
+        var reply = "";
+        PanelSnapshot Now() => new(true, 0, true, "Preview: the AI's reason goes here. This one closes by itself and locks nothing.",
+            (int)Math.Ceiling((ends - DateTimeOffset.UtcNow).TotalSeconds), Limits.AppealsPerDay, false, false, null, reply, false);
+        var p = new WarningPanel(t, Now(), _ => { reply = "The AI's answer goes here. Nothing was sent."; return Task.CompletedTask; });
+        var clock = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        clock.Tick += (_, _) => { if (DateTimeOffset.UtcNow < ends) p.Update(Now()); else { clock.Stop(); p.Close(); done(); } };
+        p.Show();
+        p.Place();
+        clock.Start();
     }
 
     void Collapse()
@@ -201,7 +228,7 @@ sealed class NoticePanel : Panel
     }
 }
 
-/// Windows Shutter only (20 Dec 2026): 5 minutes before a sleep block, so the PC can be shut down
+/// Windows only (20 Dec 2026): 5 minutes before a sleep block, so the PC can be shut down
 /// properly instead of being locked mid-task. Top centre of the main display, above everything,
 /// without taking focus. Counts down on its own clock (the service tick can be slow during an AI
 /// check). Dismiss hides it for this block only; the block still starts on time either way.
@@ -231,7 +258,7 @@ sealed class PreSleepPanel : Panel
         var dismiss = Ui.Link(t, "Dismiss", Theme.B(t.T2), 12, () => { Close(); Dismissed?.Invoke(); });
         dismiss.FontWeight = Theme.W(500);
         dismiss.VerticalAlignment = VerticalAlignment.Center;
-        var note = Ui.Text("Open apps will ask you to save first.", 11, Theme.B(t.T3));
+        var note = Ui.Text("Open apps will ask you to save first.", 11.5, Theme.B(t.T3));
         note.VerticalAlignment = VerticalAlignment.Center;
         var row = new DockPanel();
         DockPanel.SetDock(shutDown, Dock.Right); DockPanel.SetDock(dismiss, Dock.Right);

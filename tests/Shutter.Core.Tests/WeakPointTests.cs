@@ -123,11 +123,13 @@ public class WeakPointTests
         finally { File.Delete(path); }
     }
 
-    // What Setup starts from on a fresh install: only the night block.
+    // What Setup starts from on a fresh install: only the night block, and settings that open in the
+    // hour after it. (Up to 0.1.5 the word was "change", which the parser ignored: no window at all.)
     [Fact] public void SetupDefaultsOnlyBlockTheNight()
     {
-        var c = Schedule.Parse("23:00-07:00\nchange 17:00-21:00\n");
+        var c = Schedule.Parse(Schedule.SetupDefaults);
         Assert.Equal(23 * 60, Assert.Single(c.Ranges).Start);
+        Assert.Equal("07:00 to 08:00", c.ChangeWindow!.Spoken);
     }
 
     // T2/T3 (MacBricker TODO, done here first): models per job.

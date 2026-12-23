@@ -22,8 +22,8 @@ Get-ChildItem $src -Recurse | Unblock-File
 New-Item -ItemType Directory -Force $dest | Out-Null
 Copy-Item "$src\*" $dest -Recurse -Force
 if (-not (Get-Service $svc -ErrorAction SilentlyContinue)) {
-  sc.exe create $svc binPath= "`"$dest\Shutter.Service.exe`"" start= auto obj= LocalSystem DisplayName= "Windows Shutter" | Out-Null
-  sc.exe description $svc "Windows Shutter (Beta): sleep block and smart block." | Out-Null
+  sc.exe create $svc binPath= "`"$dest\Shutter.Service.exe`"" start= auto obj= LocalSystem DisplayName= "PCBricker" | Out-Null
+  sc.exe description $svc "PCBricker (Beta): sleep block and smart block." | Out-Null
   sc.exe failure $svc reset= 86400 actions= restart/1000/restart/1000/restart/1000 | Out-Null
 }
 Start-Service $svc

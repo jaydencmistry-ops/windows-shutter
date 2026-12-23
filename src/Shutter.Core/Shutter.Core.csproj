@@ -9,4 +9,11 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Shutter.Core.Tests" />
   </ItemGroup>
+  <!-- Brand.Name, from AppName in Directory.Build.props. -->
+  <Target Name="WriteBrand" BeforeTargets="CoreCompile">
+    <PropertyGroup><BrandFile>$(IntermediateOutputPath)Brand.g.cs</BrandFile></PropertyGroup>
+    <WriteLinesToFile File="$(BrandFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="namespace Shutter.Core%3B public static class Brand { public const string Name = &quot;$(AppName)&quot;%3B }" />
+    <ItemGroup><Compile Include="$(BrandFile)" /><FileWrites Include="$(BrandFile)" /></ItemGroup>
+  </Target>
 </Project>

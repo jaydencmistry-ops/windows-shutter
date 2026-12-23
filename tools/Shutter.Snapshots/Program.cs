@@ -86,7 +86,7 @@ static partial class Program
 
     static MainWindow Open(StatusReply s, Tab tab, string look, double w = 1180, double h = 820, Action<Model>? set = null, bool onboarding = false)
     {
-        var m = new Model { Demo = () => s, Appearance = look };
+        var m = new Model { Demo = () => s, Appearance = look, Over18 = s.HasKey };
         var win = new MainWindow(m) { Width = w, Height = h, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true };
         m.Onboarding = onboarding;
         m.Tab = tab;

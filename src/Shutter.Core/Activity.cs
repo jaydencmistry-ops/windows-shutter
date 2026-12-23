@@ -83,7 +83,7 @@ public static class AlwaysFine
         "calculatorapp.exe", "calc.exe", "systemsettings.exe", "explorer.exe", "taskmgr.exe",
         // Its window title is just "Claude", so there is nothing to judge
         "claude.exe",
-        // Windows Shutter itself, and Windows surfaces that appear in front briefly
+        // PCBricker itself, and Windows surfaces that appear in front briefly
         "shutter.setup.exe", "shutter.monitor.exe", "shutter.blocker.exe",
         "lockapp.exe", "logonui.exe", "searchhost.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe",
         // Not applicationframehost.exe: UWP apps (Netflix, games) run inside it. The monitor resolves the real app.

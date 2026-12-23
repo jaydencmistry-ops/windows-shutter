@@ -7,12 +7,16 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- Builds on macOS/Linux too: only running needs Windows. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>0.1.5</Version>
-    <!-- Beta testing version: "0.1.5-beta" in file properties; ThisVersion stays numeric for update checks. -->
-    <InformationalVersion>0.1.5-beta</InformationalVersion>
+    <Version>0.2.0</Version>
+    <!-- Beta testing version: "0.2.0-beta" in file properties; ThisVersion stays numeric for update checks. -->
+    <InformationalVersion>0.2.0-beta</InformationalVersion>
     <Company>Jayden Mistry</Company>
-    <Product>Windows Shutter (Beta)</Product>
-    <Copyright>© 2026 Jayden Mistry. All rights reserved. Windows Shutter™ is a trademark of Jayden Mistry.</Copyright>
+    <!-- The product's name, set here once: the apps (Brand.Name), the installer and file properties
+         all use it. Names nobody sees (service, pipe, ProgramData folder, registry key) are
+         "WindowsShutter" for good, so a rename never breaks an existing install. See docs/RENAME.md. -->
+    <AppName Condition="'$(AppName)' == ''">PCBricker</AppName>
+    <Product>$(AppName) (Beta)</Product>
+    <Copyright>© 2026 Jayden Mistry. All rights reserved. $(AppName)™ is a trademark of Jayden Mistry.</Copyright>
     <!-- Test builds keep Bail (Ctrl+Alt+Win+B). `-p:ShutterVariant=release` compiles it out. -->
     <ShutterVariant Condition="'$(ShutterVariant)' == ''">test</ShutterVariant>
     <DefineConstants Condition="'$(ShutterVariant)' == 'test'">$(DefineConstants);TEST_BUILD</DefineConstants>

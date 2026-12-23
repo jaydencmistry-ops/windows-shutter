@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Jayden Mistry. All rights reserved.
-// The same checks as MacBricker's Tests/main.swift, plus Windows Shutter's own. Pure functions only.
+// The same checks as MacBricker's Tests/main.swift, plus PCBricker's own. Pure functions only.
 
 using Shutter.Core;
 using Xunit;

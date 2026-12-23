@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Jayden Mistry. All rights reserved. Proprietary and confidential. Unauthorised copying, modification or distribution of this software, via any medium, is strictly prohibited.
 
-// Windows Shutter service. Runs as LocalSystem, starts automatically, restarts on failure (set by the
+// PCBricker service. Runs as LocalSystem, starts automatically, restarts on failure (set by the
 // installer), and refuses Stop from the Services console: an admin has to kill the process, which
 // the recovery settings undo within a second and the tamper record notes. It stops itself only for an
 // authorised update or uninstall, or when Windows shuts down.
@@ -68,7 +68,7 @@ static class Program
     {
         if (args.Contains("--version") || args.Contains("--legal"))
         {
-            Console.WriteLine($"Windows Shutter {Updates.ThisVersion} beta");
+            Console.WriteLine($"{Brand.Name} {Updates.ThisVersion} beta");
             Console.WriteLine(Legal.Notice);
             return 0;
         }
@@ -76,7 +76,7 @@ static class Program
         if (args.Contains("--console"))
         {
             svc.StartUp();
-            Console.WriteLine("Windows Shutter service running in this console. Ctrl+C stops it.");
+            Console.WriteLine($"{Brand.Name} service running in this console. Ctrl+C stops it.");
             var done = new ManualResetEventSlim();
             Console.CancelKeyPress += (_, e) => { e.Cancel = true; done.Set(); };
             done.Wait();

@@ -20,10 +20,11 @@ public sealed class AiException(AiErrorKind kind, string message = "") : Excepti
 
 public static class Keys
 {
-    /// A Windows Shutter / MacBricker subscription token: goes to the proxy, not to Anthropic.
+    /// A PCBricker / MacBricker subscription token: goes to the proxy, not to Anthropic.
     public static bool IsSubscription(string key) => key.StartsWith("mbs_");
     /// An OpenAI key: "sk-" or "sk-proj-", but not Anthropic's "sk-ant-".
     public static bool IsOpenAI(string key) => key.StartsWith("sk-") && !key.StartsWith("sk-ant-");
+    public static string Kind(string key) => key.Length == 0 ? "" : IsSubscription(key) ? "subscription" : IsOpenAI(key) ? "openai" : "claude";
     public static string AiName(string key) => IsOpenAI(key) ? "ChatGPT" : "Claude";
     public static string Console(string key) => IsOpenAI(key) ? "platform.openai.com" : "platform.claude.com";
 

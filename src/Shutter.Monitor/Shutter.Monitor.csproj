@@ -10,7 +10,8 @@
     <SelfContained>true</SelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Shutter.Monitor</AssemblyName>
-    <ApplicationIcon>..\..\assets\WindowsShutter.ico</ApplicationIcon>
+    <AssemblyTitle>$(AppName) smart block</AssemblyTitle> <!-- the name Task Manager and the password prompt show -->
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Shutter.UI\Shutter.UI.csproj" />

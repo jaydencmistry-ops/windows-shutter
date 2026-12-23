@@ -92,7 +92,7 @@ public static class TamperKinds
         var when = TimeZoneInfo.ConvertTime(e.At, tz).ToString("HH:mm 'on' dddd", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
         return e.Kind switch
         {
-            ServiceStopped => $"Windows Shutter was stopped at {when}",
+            ServiceStopped => $"{Brand.Name} was stopped at {when}",
             BlockerKilled => $"The block screen was forced closed at {when}",
             MonitorKilled => $"Smart block was forced closed at {when}",
             LoggedOut => $"Signed out for closing the block screen at {when}",

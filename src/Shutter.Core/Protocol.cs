@@ -100,6 +100,8 @@ public sealed class StatusReply
     public string Version { get; set; } = "";
     public string ConfigText { get; set; } = "";
     public bool HasKey { get; set; }
+    /// Whose key is installed: "claude", "openai", "subscription" or "" (never the key itself).
+    public string KeyKind { get; set; } = "";
     public bool TestInstall { get; set; }
     public bool Locked { get; set; }
     public string LockedOpens { get; set; } = "";

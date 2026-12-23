@@ -20,9 +20,11 @@ public static class Program
     public static int Main(string[] args)
     {
         if (args.Contains("--version")) { Console.WriteLine(Updates.ThisVersion); return 0; }
-        using var single = new Mutex(true, @"Local\WindowsShutter.Monitor", out var first);
+        var preview = args.Contains("--preview-warning");
+        using var single = new Mutex(true, preview ? @"Local\WindowsShutter.Monitor.Preview" : @"Local\WindowsShutter.Monitor", out var first);
         if (!first) return 0;
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        if (preview) { app.Startup += (_, _) => WarningPanel.Preview(app.Shutdown); return app.Run(); }
         var m = new MonitorApp();
         app.Startup += (_, _) => m.Start();
         return app.Run();
@@ -57,6 +59,9 @@ sealed class MonitorApp
 #endif
     }
 
+    /// The theme picked in Setup, read each time so a change shows on the next warning.
+    static Theme Look() { var t = Theme.Current; Ui.Install(t); return t; }
+
     async Task Tick()
     {
         if (ticking) return; // an appeal or a slow service: never stack ticks
@@ -84,8 +89,7 @@ sealed class MonitorApp
         if (warning != null && warning.Generation != s.Generation) CloseWarning();
         if (warning == null)
         {
-            warning = new WarningPanel(Theme.For("system"), s);
-            warning.Submitted += async text => await pipe.Call(Ops.Appeal, new { text }, timeout: TimeSpan.FromSeconds(90));
+            warning = new WarningPanel(Look(), s, text => pipe.Call(Ops.Appeal, new { text }, timeout: TimeSpan.FromSeconds(90)));
             warning.Show();
             warning.Place();
         }
@@ -105,7 +109,7 @@ sealed class MonitorApp
         }
         if (preSleep != null && preSleep.Id != w.Id) { preSleep.Close(); preSleep = null; }
         if (preSleep != null) return;
-        preSleep = new PreSleepPanel(Theme.For("system"), w);
+        preSleep = new PreSleepPanel(Look(), w);
         preSleep.Dismissed += () => { preSleepDismissed = w.Id; preSleep = null; };
         preSleep.Show();
         preSleep.PlaceTopCentre();
@@ -120,7 +124,7 @@ sealed class MonitorApp
     void ShowNotice()
     {
         if (notice != null || notices.Count == 0) return;
-        notice = new NoticePanel(Theme.For("system"), notices.Dequeue(), () => { notice = null; ShowNotice(); });
+        notice = new NoticePanel(Look(), notices.Dequeue(), () => { notice = null; ShowNotice(); });
         notice.Show();
         notice.Place();
         if (warning != null) notice.Top = warning.Top + warning.ActualHeight;

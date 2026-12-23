@@ -199,6 +199,7 @@ static class Machine
 
     // MARK: Social lock: hosts file entries between markers. The service is the only writer.
 
+    // Fixed text, never the product name: it has to find lines an older version wrote.
     const string Begin = "# >>> Windows Shutter social lock (removed automatically) >>>";
     const string End = "# <<< Windows Shutter social lock <<<";
 

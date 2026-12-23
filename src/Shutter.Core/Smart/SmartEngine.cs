@@ -43,7 +43,7 @@ public sealed record Notice(string Title, string Body, string Action = "", strin
 
 /// What the monitor draws this second.
 public sealed record PanelSnapshot(bool Visible, int Generation, bool Asks, string Reason, int LeftSeconds, int AppealsLeft,
-    bool FollowUp, bool ExplainOff, string? LiftScope, string Reply, bool Busy);
+    bool FollowUp, bool ExplainOff, string? LiftScope, string Reply, bool Busy, bool Judged = true);
 
 public interface ISmartHost
 {
@@ -85,6 +85,7 @@ public sealed class SmartEngine
     bool panelVisible;
     int generation;
     string reply = "";
+    bool judged = true; // false: the AI never answered the last explanation, so the panel gives the text back
     public bool CheckDue { get; private set; }
 
     public SmartEngine(ISmartHost host, SmartState? saved, Func<DateTimeOffset>? clock = null, Random? random = null, bool stateFolderExisted = false)
@@ -117,7 +118,7 @@ public sealed class SmartEngine
     {
         var left = State.WarningDeadline is { } d ? (int)Math.Ceiling((d - now()).TotalSeconds) : 0;
         return new PanelSnapshot(panelVisible && State.WarningDeadline != null, generation, State.WarningAsks, State.WarningReason,
-            Math.Max(left, 0), AppealsLeft, State.FollowUp != null, ExplainOff, supervised?.Scope, reply, appealing || finalSince != null);
+            Math.Max(left, 0), AppealsLeft, State.FollowUp != null, ExplainOff, supervised?.Scope, reply, appealing || finalSince != null, judged);
     }
 
     void ShowPanel() { if (!panelVisible) { panelVisible = true; generation++; } }
@@ -281,7 +282,7 @@ public sealed class SmartEngine
         }
         if (a.Unreadable)
         {
-            Record(Verdict.Unsure, $"Windows Shutter can't read the address bar in {a.App}. Explain what you're doing, or switch tab and back.", a, false);
+            Record(Verdict.Unsure, $"{Brand.Name} can't read the address bar in {a.App}. Explain what you're doing, or switch tab and back.", a, false);
             return;
         }
         foreach (var k in cache.Where(kv => now() - kv.Value.At >= TimeSpan.FromMinutes(10)).Select(kv => kv.Key).ToList()) cache.Remove(k);
@@ -313,11 +314,11 @@ public sealed class SmartEngine
                     if (State.KeyNoticeDay != Today)
                     {
                         State.KeyNoticeDay = Today; Save();
-                        notices.Enqueue(new Notice($"{AiNow} rejected Windows Shutter's API key",
-                            $"Smart block counts this as off-task until it's fixed. Check the key at {ConsoleNow}, then paste a new one into Windows Shutter during the change window. ({e.Message})",
+                        notices.Enqueue(new Notice($"{AiNow} rejected {Brand.Name}'s API key",
+                            $"Smart block counts this as off-task until it's fixed. Check the key at {ConsoleNow}, then paste a new one into {Brand.Name} during the change window. ({e.Message})",
                             "Open Console", $"https://{ConsoleNow}"));
                     }
-                    Record(Verdict.Unproductive, $"{AiNow} rejected Windows Shutter's API key ({e.Message}).", a, false);
+                    Record(Verdict.Unproductive, $"{AiNow} rejected {Brand.Name}'s API key ({e.Message}).", a, false);
                     break;
                 case AiErrorKind.Lapsed or AiErrorKind.Capped:
                     // Weak point W12: a lapsed or capped subscription never unlocks anything.
@@ -457,9 +458,10 @@ public sealed class SmartEngine
         var earlier = State.FollowUp;
         if (explanation.Length == 0 || (AppealsLeft == 0 && earlier == null) || appealing || negotiation == Negotiation.Off || supervised != null) return;
         if (finalSince != null) return; // time's up: the final check decides now
-        if (explanation.Length > 1000) explanation = explanation[..1000];
+        explanation = AiText.Tidy(explanation);
         if (LastActivity is not { } a) return;
         appealing = true;
+        judged = true;
         reply = "";
         try
         {
@@ -494,11 +496,13 @@ public sealed class SmartEngine
         }
         catch (AiException e) when (e.Kind == AiErrorKind.Billing)
         {
+            judged = false;
             reply = $"Out of {AiNow} API credit, so explanations can't be checked. Top up at {ConsoleNow}. That didn't count.";
         }
         catch (Exception e)
         {
             host.Log($"appeal failed: {e.Message}");
+            judged = false;
             reply = $"Couldn't reach {AiNow}, so that didn't count. Try again.";
         }
         finally { appealing = false; }

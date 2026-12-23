@@ -109,6 +109,23 @@ public static class Win32
         SetWindowLong(h, GWL_EXSTYLE, ex);
     }
 
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attribute, ref int value, int size);
+
+    /// The title bar in the app's own colours (Windows 11; ignored where it isn't supported).
+    public static void TitleBar(Window w, Theme t)
+    {
+        static int Ref(System.Windows.Media.Color c) => c.R | c.G << 8 | c.B << 16;
+        int dark = t.Dark ? 1 : 0, bg = Ref(t.Bg), fg = Ref(t.T1);
+        var h = Handle(w);
+        try
+        {
+            _ = DwmSetWindowAttribute(h, 20, ref dark, 4); // dark buttons
+            _ = DwmSetWindowAttribute(h, 35, ref bg, 4);   // caption
+            _ = DwmSetWindowAttribute(h, 36, ref fg, 4);   // title
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { }
+    }
+
     // Hot key (test builds' Bail)
     [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
     public const uint MOD_ALT = 1, MOD_CONTROL = 2, MOD_WIN = 8, MOD_NOREPEAT = 0x4000, VK_B = 0x42;

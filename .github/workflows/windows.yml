@@ -31,5 +31,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "v0.1.5-beta.${{ github.run_number }}"
-          gh release create $tag out/*.msi out/SHA256.txt --prerelease --title "Windows Shutter $tag" --notes "Beta testing build. SHA-256 in SHA256.txt." --target ${{ github.sha }}
+          $tag = "v0.2.0-beta.${{ github.run_number }}"
+          gh release create $tag out/*.msi out/SHA256.txt --prerelease --title "PCBricker $tag" --notes "Beta testing build. SHA-256 in SHA256.txt." --target ${{ github.sha }}
+  # Installs over the version testers have, with a block running (tools/test-upgrade.ps1).
+  upgrade:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-shutter-beta
+          path: new
+      - name: Install over 0.1.5
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://raw.githubusercontent.com/jaydencmistry-ops/macbricker-site/main/downloads/WindowsShutter-0.1.5-beta.msi -OutFile old.msi
+          ./tools/test-upgrade.ps1 -OldMsi (Resolve-Path old.msi) -NewMsi (Get-ChildItem new -Recurse -Filter *.msi).FullName

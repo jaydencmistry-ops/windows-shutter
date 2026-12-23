@@ -9,7 +9,7 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 ## 1. Install
 - [ ] 1.1 `build.ps1` builds, all tests pass, the MSI appears (or use `tools/install-dev.ps1` with the `app` folder).
 - [ ] 1.2 Download page steps work as written: SmartScreen "More info > Run anyway", UAC asks for the admin password from the Standard account.
-- [ ] 1.3 Setup opens on onboarding. "BETA" badge in the header, "beta" in the footer version, "Windows Shutter (Beta)" in Start and in Installed apps.
+- [ ] 1.3 Setup opens on onboarding. "BETA" badge in the header, "beta" in the footer version, "PCBricker (Beta)" in Start and in Installed apps.
 - [ ] 1.4 Install the same MSI again with a bumped version: schedule, bail, tamper record and API key all survive (W6).
 - [ ] 1.5 Activate with a sleep block starting in 5 minutes; the "A block is on right now" dialog appears when it should.
 - [ ] 1.6 Set the PC's clock to 23:30 and install fresh: no block screen while you go through setup, and none after 5 minutes. Then Activate with the default block: the "A block is on right now" dialog comes first, and Ctrl+Alt+Win+B bails (W28).
@@ -31,7 +31,7 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 2.13 Set a sleep block to start in 7 minutes. At 5:00 to go a panel appears top centre ("Sleep block soon", countdown) without taking focus from what you're typing, plus a Windows notification. The smart log says `sleep block starts at HH:MM: 05:00 warning shown` once (W26).
 - [ ] 2.14 Dismiss it: it doesn't come back for that block, and the block still starts exactly on time.
 - [ ] 2.15 Open Notepad with unsaved text, press **Shut down now**: Windows asks to save, then shuts down normally. After switching back on during the block, the block screen is there and no warning shows.
-- [ ] 2.16 Sign in (or restart Windows Shutter's monitor) with 2 minutes to go: the panel shows about 2:00, not 5:00.
+- [ ] 2.16 Sign in (or restart PCBricker's monitor) with 2 minutes to go: the panel shows about 2:00, not 5:00.
 - [ ] 2.17 Sleep the PC at 4 minutes to go, wake it after the start: block screen, no warning. Wake it before the start: the panel shows the real time left.
 - [ ] 2.18 With the panel up, move the block 30 minutes later in Setup (inside the change window) and Save: the panel disappears within a second and comes back 5 minutes before the new time. A vetoed night and a bail running past the start show no warning. An exempt account never sees it.
 - [ ] 2.12 Ctrl+Alt+Del during a block: Task Manager, Lock and Switch user are missing; Cancel brings the block screen straight back on top. Sign out, sign back in: the block is back within seconds.

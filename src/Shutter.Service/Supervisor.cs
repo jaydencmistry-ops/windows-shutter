@@ -76,7 +76,7 @@ sealed partial class Supervisor
         Machine.SecureRoot(paths);
         var running = Path.Combine(paths.Root, "running");
         if (tamper.CheckOnStart() is { } problem) ServiceLog.Write($"tamper record: {problem}");
-        if (File.Exists(running)) Record(TamperKinds.ServiceStopped, "Windows Shutter didn't shut down cleanly: it was killed, crashed, or the PC lost power");
+        if (File.Exists(running)) Record(TamperKinds.ServiceStopped, $"{Brand.Name} didn't shut down cleanly: it was killed, crashed, or the PC lost power");
         File.WriteAllText(running, Now.ToString("o"));
         if (Machine.InSafeMode()) Record(TamperKinds.SafeModeBoot, "started in Safe Mode");
         Machine.RegisterSafeBoot();
@@ -107,7 +107,7 @@ sealed partial class Supervisor
         try { text = File.Exists(paths.Config) ? File.ReadAllText(paths.Config) : ""; } catch { return; }
         if (!force && text == configText) return;
         if (!force && configText.Length > 0 && !savingConfig)
-            Record(TamperKinds.ConfigEdited, "schedule.conf changed without going through Windows Shutter");
+            Record(TamperKinds.ConfigEdited, $"schedule.conf changed without going through {Brand.Name}");
         configText = text;
         // A config or variant file is only ever written by Activate, so installs from before 0.1.5
         // (which didn't keep the marker) count as activated too.
@@ -315,8 +315,8 @@ sealed partial class Supervisor
         if (!announce) return;
         ServiceLog.Write($"update available: {r.Version}");
         foreach (var u in users.Values)
-            u.Engine.Notify(new Notice($"Windows Shutter {r.Version} is available",
-                (r.Notes is { } n ? n.TrimEnd('.') + ". " : "") + "Open Windows Shutter and click Update. Your schedule and settings carry over."));
+            u.Engine.Notify(new Notice($"{Brand.Name} {r.Version} is available",
+                (r.Notes is { } n ? n.TrimEnd('.') + ". " : "") + $"Open {Brand.Name} and press Download. Your schedule and settings carry over."));
     }
 
     public SessionState? SessionFor(int id) => sessions.GetValueOrDefault(id);

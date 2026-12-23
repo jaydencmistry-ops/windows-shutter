@@ -5,11 +5,11 @@
 //   23:00-07:00          a block, every day; overnight is fine
 //   fri,sat 00:00-08:00  a block on certain days (also: weekdays, weekends). An overnight
 //                        block belongs to the day it starts: "fri 23:00-07:00" = Fri night
-//   changes 05:00-06:00  the only time settings can be changed or Windows Shutter removed
+//   changes 05:00-06:00  the only time settings can be changed or PCBricker removed
 //   timezone +3          pin to a UTC offset (0, +3, -6, +5:30); leave out to follow the PC
 //   exempt S-1-5-21-...  never blocked, and can change settings any time (Windows: a SID; a name also works)
 //   smart 14:00-10:00    smart block hours (also takes days)
-//   goals A-level maths  what counts as productive, shown to the AI
+//   goals quarterly report  what counts as productive, shown to the AI
 //   costreport weekly    weekly estimated spend notice
 //   negotiation strict   standard (no line), strict, or off
 //   social youtube.com   social lock sites
@@ -80,6 +80,8 @@ public sealed class BlockRange : IEquatable<BlockRange>
     }
 
     public string Text => $"{Start / 60:00}:{Start % 60:00}-{End / 60:00}:{End % 60:00}";
+    /// The same, as people read it: "22:30 to 06:30".
+    public string Spoken => $"{Start / 60:00}:{Start % 60:00} to {End / 60:00}:{End % 60:00}";
     public string StartText => $"{Start / 60:00}:{Start % 60:00}";
     public int LengthMinutes => ((End - Start) % 1440 + 1440) % 1440;
 
@@ -119,13 +121,13 @@ public static class NegotiationText
     public static string Label(this Negotiation n) => n switch { Negotiation.Strict => "Extra strict", Negotiation.Off => "Off", _ => "Standard" };
     public static string Detail(this Negotiation n) => n switch
     {
-        Negotiation.Strict => "Free time, vetoes and explanations need specific reasons. Shorter exceptions.",
-        Negotiation.Off => "No free time, vetoes or explanations.",
-        _ => "Free time, vetoes and explanations: reasonable reasons are accepted.",
+        Negotiation.Strict => "Time off and explanations need specific reasons, and exceptions are shorter.",
+        Negotiation.Off => "No time off or explanations.",
+        _ => "Time off and explanations: reasonable reasons are accepted.",
     };
     /// Added to the free time, veto and explanation prompts.
     public static string PromptNote(this Negotiation n) => n == Negotiation.Strict
-        ? "\n\nEXTRA STRICT MODE: the student chose to make you harder to talk round. Require a specific, concrete and convincing reason; vague, generic or unverifiable-sounding ones are refused. When in any doubt, refuse. If you approve, keep it as short and narrow as the reason allows."
+        ? "\n\nEXTRA STRICT MODE: this person chose to make you harder to talk round. Require a specific, concrete and convincing reason; vague, generic or unverifiable-sounding ones are refused. When in any doubt, refuse. If you approve, keep it as short and narrow as the reason allows."
         : "";
 }
 
@@ -182,6 +184,10 @@ public sealed record BlockOccurrence(string Night, BlockRange Range, DateTimeOff
 
 public static class Schedule
 {
+    /// What Setup starts from on a new install. (The keyword is "changes": "change" was ignored, so
+    /// installs before 0.2.0 started with no change window.)
+    public const string SetupDefaults = "23:00-07:00\nchanges 07:00-08:00\n";
+
     /// The PC's time zone. The service swaps this for one that re-reads the system setting
     /// (TimeZoneInfo.Local is cached for the life of a process). Never reads a TZ variable.
     public static Func<TimeZoneInfo> SystemZone = () => TimeZoneInfo.Local;
@@ -334,7 +340,7 @@ public static class Schedule
     public static string Serialize(Config c)
     {
         var s = new StringBuilder();
-        s.Append("# Windows Shutter schedule, written by the Windows Shutter app. Same format as MacBricker.\n");
+        s.Append($"# {Brand.Name} schedule, written by the app. Same format as MacBricker.\n");
         s.Append("# Blocks: [days] HH:MM-HH:MM (no days = every day). 'changes' = when settings can be changed.\n");
         s.Append("# No 'timezone' line = follow the PC's time zone.\n");
         if (c.PinnedTimeZone != null) s.Append($"timezone {OffsetLabel(OffsetMinutes(c.PinnedTimeZone, DateTimeOffset.UtcNow))}\n");
@@ -439,7 +445,7 @@ public static class Schedule
         return null;
     }
 
-    /// The 5-minute warning before a sleep block (Windows Shutter only, 20 Dec 2026): the next block
+    /// The 5-minute warning before a sleep block (Windows only, 20 Dec 2026): the next block
     /// starting within `lead`, with the seconds left. None while a block is already on (including the
     /// app starting mid-block or the PC waking after the start), when that night's block was vetoed,
     /// or when a bail runs past the start (no block will appear then). Worked out from the schedule

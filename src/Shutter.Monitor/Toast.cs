@@ -4,6 +4,7 @@
 // Shell_NotifyIcon, so it needs no app ID or Start menu shortcut, which an unsigned MSI can't rely
 // on. If Do not disturb hides it, the on-screen panel is still there.
 
+using Shutter.Core;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -60,7 +61,7 @@ static class Toast
                 uID = nextId++,
                 uFlags = NIF_ICON | NIF_TIP | NIF_INFO,
                 hIcon = AppIcon(),
-                szTip = "Windows Shutter",
+                szTip = Brand.Name,
                 szInfo = text.Length > 255 ? text[..255] : text,
                 szInfoTitle = title.Length > 63 ? title[..63] : title,
                 dwInfoFlags = NIIF_USER,

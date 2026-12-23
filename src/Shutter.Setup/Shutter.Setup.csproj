@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Copyright (c) 2026 Jayden Mistry. All rights reserved. -->
-  <!-- Windows Shutter Setup: the settings app. Runs as the user; anything that needs an admin
+  <!-- Setup: the settings app. Runs as the user; anything that needs an admin
        relaunches itself elevated for that one call (UAC asks for the admin password). -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -10,8 +10,8 @@
     <SelfContained>true</SelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Shutter.Setup</AssemblyName>
-    <ApplicationIcon>..\..\assets\WindowsShutter.ico</ApplicationIcon>
-    <Product>Windows Shutter (Beta)</Product>
+    <AssemblyTitle>$(AppName)</AssemblyTitle> <!-- the name Task Manager and the password prompt show -->
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Shutter.UI\Shutter.UI.csproj" />
