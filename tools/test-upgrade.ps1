@@ -2,7 +2,7 @@
 # For a throwaway Windows machine (GitHub Actions), as administrator. Installs the old MSI, sets
 # it up with a block that is on right now, installs the new MSI over the top the way a tester
 # would, and checks there is one app, still blocking, with everything it knew.
-param([Parameter(Mandatory)] [string]$OldMsi, [Parameter(Mandatory)] [string]$NewMsi)
+param([Parameter(Mandatory)] [string]$OldMsi, [Parameter(Mandatory)] [string]$NewMsi, [string]$Ui = "/qn", [string]$Extra = "")
 $ErrorActionPreference = 'Stop'
 $data = "$env:ProgramData\WindowsShutter"
 $reg = 'HKLM:\SOFTWARE\WindowsShutter'
@@ -11,15 +11,20 @@ function Check($what, $ok, $detail = '') {
   "{0}  {1}  {2}" -f $(if ($ok) { 'ok  ' } else { 'FAIL' }), $what, $detail
   if (-not $ok) { $script:bad++ }
 }
-function Msi($verb, $file, $log) {
-  $p = Start-Process msiexec.exe -ArgumentList "$verb `"$file`" /qn /norestart /l*v `"$log`"" -PassThru
+function Msi($verb, $file, $log, $ui = "/qn", $extra = "") {
+  $p = Start-Process msiexec.exe -ArgumentList "$verb `"$file`" $ui /norestart /l*v `"$log`" $extra" -PassThru
   $t = [Diagnostics.Stopwatch]::StartNew(); $gap = 0.0; $seen = $null
-  while (-not $p.HasExited -and $t.Elapsed.TotalMinutes -lt 6) {
+  while (-not $p.HasExited -and $t.Elapsed.TotalMinutes -lt 3) {
     Start-Sleep -Milliseconds 250
     if (Get-Process Shutter.Blocker -ErrorAction SilentlyContinue) { $seen = $t.Elapsed.TotalSeconds }
     elseif ($null -ne $seen) { $gap = [Math]::Max($gap, $t.Elapsed.TotalSeconds - $seen) }
   }
-  if (-not $p.HasExited) { "msiexec is still going after 6 minutes" }
+  if (-not $p.HasExited) {
+    "msiexec is still going: a window is waiting?"
+    Get-Process | Where-Object MainWindowTitle | ForEach-Object { "  window: $($_.ProcessName) '$($_.MainWindowTitle)'" }
+    Get-Content $log -Tail 12
+    $script:exit = -1; return
+  }
   "msiexec $verb exit $($p.ExitCode) after $([int]$t.Elapsed.TotalSeconds) s, longest time without a block screen $([Math]::Round($gap, 1)) s"
   $script:exit = $p.ExitCode
   if ($p.ExitCode -notin 0, 3010) { Get-Content $log | Select-String 'Error 1|return value 3|1921|SvcControl|StopServices' | Select-Object -First 25 }
@@ -44,9 +49,10 @@ Check 'activated is remembered' ((Get-ItemProperty $reg -ErrorAction SilentlyCon
 $before = @{}; foreach ($f in 'schedule.conf','variant','apikey.dat') { $before[$f] = (Get-FileHash "$data\$f").Hash }
 
 "== New version over the top"
-Msi '/i' $NewMsi "$env:TEMP\new.log"
+Msi '/i' $NewMsi "$env:TEMP\new.log" $Ui $Extra
 Check 'new version installs' ($script:exit -in 0, 3010) "exit $($script:exit)"
 Start-Sleep 12
+Get-Content "$env:TEMP\new.log" | Select-String 'StopOld|WixQuietExec|RestartManager|FilesInUse|1603|reboot' | Select-Object -First 30
 $apps = @(Apps)
 Check 'one app in Installed apps' ($apps.Count -eq 1) (($apps | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" }) -join ', ')
 Check 'called PCBricker' ($apps.Count -and $apps[0].DisplayName -like 'PCBricker*')
@@ -61,6 +67,13 @@ $want = (Get-Item "$env:ProgramFiles\Windows Shutter\Shutter.Blocker.exe").Versi
 "installed files: $want"
 Check 'the new block screen is on' ((Running Shutter.Blocker) -match [regex]::Escape($want)) "$(Running Shutter.Blocker)"
 Check 'files are the new version' ($want -like '0.2.*') $want
+"tamper record: $(Get-Content "$data\tamper.log" -ErrorAction SilentlyContinue | Select-Object -Last 5)"
+"== The same MSI again"
+Msi '/i' $NewMsi "$env:TEMP\again.log"
+Check 'installs over itself' ($script:exit -in 0, 3010) "exit $($script:exit)"
+Start-Sleep 8
+Check 'still one app' (@(Apps).Count -eq 1)
+Check 'still blocking' ([bool](Running Shutter.Blocker))
 "== Service log"
 Get-Content "$data\service.log" -Tail 40
 "$script:bad failed"

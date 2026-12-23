@@ -38,6 +38,10 @@ jobs:
     needs: build
     runs-on: windows-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        ui: ['/qn', ''] # from Setup's update button, and as a double click does it
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -48,4 +52,4 @@ jobs:
         shell: pwsh
         run: |
           Invoke-WebRequest https://raw.githubusercontent.com/jaydencmistry-ops/macbricker-site/main/downloads/WindowsShutter-0.1.5-beta.msi -OutFile old.msi
-          ./tools/test-upgrade.ps1 -OldMsi (Resolve-Path old.msi) -NewMsi (Get-ChildItem new -Recurse -Filter *.msi).FullName
+          ./tools/test-upgrade.ps1 -OldMsi (Resolve-Path old.msi) -NewMsi (Get-ChildItem new -Recurse -Filter *.msi).FullName -Ui "${{ matrix.ui }}"

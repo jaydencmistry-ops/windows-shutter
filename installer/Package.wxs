@@ -9,14 +9,16 @@
     (schedule, bail, tamper record, API key) is never touched by the MSI, so an upgrade or a
     forced reinstall keeps it (weak point W1).
   - The service refuses to stop (CanStop = false) unless the stop was authorised, so a plain
-    "msiexec /x" from outside Setup fails at StopServices. Setup's Uninstall goes through the
+    "msiexec /x" from outside Setup fails at StopServices. That also stopped every install over an
+    older version (error 1921, all versions up to 0.1.5), so an INSTALL first ends the old one itself
+    (StopOld, as SYSTEM). The block is back when the new service starts, a few seconds later. Setup's Uninstall goes through the
     service, which restores Windows first and then runs msiexec as SYSTEM.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
   <Package Name="$(var.AppName) (Beta)" Manufacturer="Jayden Mistry" Version="$(var.Version)"
            UpgradeCode="D4D72DD0-4B38-428F-A73F-22D65ABA1275" Scope="perMachine" Compressed="yes" InstallerVersion="500">
     <SummaryInformation Description="$(var.AppName) (Beta): screen time you can't cheat" />
-    <MajorUpgrade DowngradeErrorMessage="A newer $(var.AppName) is already installed." Schedule="afterInstallInitialize" />
+    <MajorUpgrade DowngradeErrorMessage="A newer $(var.AppName) is already installed." Schedule="afterInstallExecute" AllowSameVersionUpgrades="yes" />
     <MediaTemplate EmbedCab="yes" />
 
     <!-- Windows 11 only (build 22000 or later). -->
@@ -69,7 +71,18 @@
 
     <!-- Open Setup after install (onboarding). -->
     <CustomAction Id="OpenSetup" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]Shutter.Setup.exe&quot;" Return="asyncNoWait" Impersonate="yes" Execute="immediate" />
+
+    <!-- Disabled first, so neither Windows' restart-on-failure nor the block screen brings it back
+         half way through. The "running" marker goes too: this isn't tampering, so it isn't recorded.
+         ServiceInstall then sets the service up afresh. UndoStop puts it back if the install fails. -->
+    <SetProperty Id="StopOld" Sequence="execute" Before="StopOld" Value="&quot;[System64Folder]cmd.exe&quot; /c &quot;&quot;[System64Folder]sc.exe&quot; config WindowsShutter start= disabled &amp; &quot;[System64Folder]taskkill.exe&quot; /f /im Shutter.Service.exe /im Shutter.Blocker.exe /im Shutter.Monitor.exe /im Shutter.Setup.exe &amp; &quot;[System64Folder]timeout.exe&quot; /t 1 /nobreak &amp; &quot;[System64Folder]taskkill.exe&quot; /f /im Shutter.Service.exe /im Shutter.Blocker.exe /im Shutter.Monitor.exe &amp; del /f /q &quot;[CommonAppDataFolder]WindowsShutter\running&quot;&quot;" Condition="NOT REMOVE" />
+    <SetProperty Id="UndoStop" Sequence="execute" Before="UndoStop" Value="&quot;[System64Folder]cmd.exe&quot; /c &quot;&quot;[System64Folder]sc.exe&quot; config WindowsShutter start= auto &amp; &quot;[System64Folder]sc.exe&quot; start WindowsShutter&quot;" Condition="NOT REMOVE" />
+    <CustomAction Id="UndoStop" DllEntry="WixQuietExec" BinaryRef="Wix4UtilCA_X64" Execute="rollback" Impersonate="no" Return="ignore" />
+    <CustomAction Id="StopOld" DllEntry="WixQuietExec" BinaryRef="Wix4UtilCA_X64" Execute="deferred" Impersonate="no" Return="ignore" />
     <InstallExecuteSequence>
+      <Custom Action="UndoStop" After="InstallInitialize" Condition="NOT REMOVE" />
+      <Custom Action="StopOld" After="UndoStop" Condition="NOT REMOVE" />
+      <InstallExecute After="StopOld" />
       <Custom Action="OpenSetup" After="InstallFinalize" Condition="NOT Installed AND NOT REMOVE AND UILevel &gt;= 4" />
     </InstallExecuteSequence>
   </Package>
