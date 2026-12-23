@@ -1,0 +1,100 @@
+D:\a\windows-shutter\windows-shutter\tools\Shutter.Snapshots\Shutter.Snapshots.csproj : warning NU1510: PackageReference System.Drawing.Common will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item.
+D:\a\windows-shutter\windows-shutter\tools\Shutter.Snapshots\Shutter.Snapshots.csproj : warning NU1510: PackageReference System.Drawing.Common will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item.
+schedule-light  1164x781  popups 0
+smart-light  1164x781  popups 0
+timeoff-light  1164x781  popups 0
+settings-light  1164x781  popups 0
+settings-end-light  1164x781  popups 0
+settings-more-light  1164x781  popups 0
+schedule-selected-light  1164x781  popups 0
+schedule-free-light  1164x781  popups 0
+schedule-new-light  1164x781  popups 0
+schedule-locked-light  1164x781  popups 0
+schedule-small-light  944x481  popups 0
+settings-small-light  944x481  popups 0
+smart-medium-light  1264x651  popups 0
+schedule-wide-light  1884x961  popups 0
+menu-sleep-light  1164x781  popups 1
+menu-smart-light  1164x781  popups 1
+screen-menu-smart-light  1920x1080
+menu-free-light  1164x781  popups 1
+menu-empty-light  1164x781  popups 1
+screen-menu-empty-light  1920x1080
+menu-edge-light  1164x781  popups 1
+menu-locked-light  1164x781  popups 1
+menu-ask-light  1164x781  popups 1
+dropdown-light  1164x781  popups 1
+screen-dropdown-light  1920x1080
+dropdown-long-light  1164x781  popups 1
+dropdown-rules-light  1164x781  popups 1
+smart-saved-light  1164x781  popups 0
+smart-new-light  1164x781  popups 0
+smart-help-light  1164x781  popups 0
+timeoff-none-light  1164x781  popups 0
+settings-warning-light  1164x781  popups 0
+dialog-light  1164x781  popups 0
+tooltip-light  1164x781  popups 1
+onboarding-1-light  1164x781  popups 0
+onboarding-2-light  1164x781  popups 0
+onboarding-3-light  1164x781  popups 0
+onboarding-4-light  1164x781  popups 0
+onboarding-5-light  1164x781  popups 0
+onboarding-3-small-light  944x481  popups 0
+onboarding-4-strict-light  1164x781  popups 0
+watch-how-light  1164x781  popups 0
+film-light  1684x1001  popups 0
+warning-light  380x180  popups 0
+warning-long-light  380x244  popups 0
+presleep-light  400x149  popups 0
+notice-light  360x128  popups 0
+schedule-dark  1164x781  popups 0
+smart-dark  1164x781  popups 0
+timeoff-dark  1164x781  popups 0
+settings-dark  1164x781  popups 0
+settings-end-dark  1164x781  popups 0
+settings-more-dark  1164x781  popups 0
+schedule-selected-dark  1164x781  popups 0
+schedule-free-dark  1164x781  popups 0
+schedule-new-dark  1164x781  popups 0
+schedule-locked-dark  1164x781  popups 0
+schedule-small-dark  944x481  popups 0
+settings-small-dark  944x481  popups 0
+smart-medium-dark  1264x651  popups 0
+schedule-wide-dark  1884x961  popups 0
+menu-sleep-dark  1164x781  popups 1
+menu-smart-dark  1164x781  popups 1
+screen-menu-smart-dark  1920x1080
+menu-free-dark  1164x781  popups 1
+menu-empty-dark  1164x781  popups 1
+screen-menu-empty-dark  1920x1080
+menu-edge-dark  1164x781  popups 1
+menu-locked-dark  1164x781  popups 1
+menu-ask-dark  1164x781  popups 1
+dropdown-dark  1164x781  popups 1
+screen-dropdown-dark  1920x1080
+dropdown-long-dark  1164x781  popups 1
+dropdown-rules-dark  1164x781  popups 1
+smart-saved-dark  1164x781  popups 0
+smart-new-dark  1164x781  popups 0
+smart-help-dark  1164x781  popups 0
+timeoff-none-dark  1164x781  popups 0
+settings-warning-dark  1164x781  popups 0
+dialog-dark  1164x781  popups 0
+tooltip-dark  1164x781  popups 1
+onboarding-1-dark  1164x781  popups 0
+onboarding-2-dark  1164x781  popups 0
+onboarding-3-dark  1164x781  popups 0
+onboarding-4-dark  1164x781  popups 0
+onboarding-5-dark  1164x781  popups 0
+onboarding-3-small-dark  944x481  popups 0
+onboarding-4-strict-dark  1164x781  popups 0
+watch-how-dark  1164x781  popups 0
+film-dark  1684x1001  popups 0
+warning-dark  380x180  popups 0
+warning-long-dark  380x244  popups 0
+presleep-dark  400x149  popups 0
+notice-dark  360x128  popups 0
+film: ended True, 41 frames a second
+block  1600x900  popups 0
+block-appeal  1600x900  popups 0
+exit 0
