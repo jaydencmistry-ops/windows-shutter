@@ -38,6 +38,8 @@ public sealed class Model
 
     public readonly PipeClient Pipe = new();
     public StatusReply? S;
+    /// Stands in for the service when taking pictures of the screens (tools/Shutter.Snapshots).
+    public Func<StatusReply?>? Demo;
 
     // Being edited
     public List<Row> Rows = new();
@@ -75,7 +77,7 @@ public sealed class Model
 
     public async Task Refresh(bool reloadEdits)
     {
-        var s = await Pipe.Get<StatusReply>(Ops.Status);
+        var s = Demo != null ? Demo() : await Pipe.Get<StatusReply>(Ops.Status);
         S = s;
         if (s == null) { Problem = "The Windows Shutter service isn't running. Reinstall, or restart the PC."; Touch(); return; }
         Problem = null;
@@ -309,7 +311,7 @@ public sealed class Model
     public async Task Bail() { await Pipe.Call(Ops.Bail); await Refresh(false); }
     public async Task CancelBail() { await Pipe.Call(Ops.CancelBail); await Refresh(false); }
     public async Task SetCategory(string key, string cat) { var r = await Pipe.Call(Ops.SetCategory, new { key, category = cat }); if (r is { Ok: false }) Message = r.Error; await Refresh(false); }
-    public async Task LoadAdmins() { Admins = await Pipe.Get<List<AdminAccount>>(Ops.Admins) ?? new(); Touch(); }
+    public async Task LoadAdmins() { if (Demo != null) { Admins = new() { new() { Sid = "S-1", Name = "Mum" }, new() { Sid = "S-2", Name = "Backup administrator with a very long account name" } }; Touch(); return; } Admins = await Pipe.Get<List<AdminAccount>>(Ops.Admins) ?? new(); Touch(); }
 
     /// The service zips the logs (no API key in them); Setup copies the zip to the Desktop.
     public async Task<string> CollectLogs()

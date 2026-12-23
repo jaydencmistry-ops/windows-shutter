@@ -1,0 +1,36 @@
+# Copyright (c) 2026 Jayden Mistry. All rights reserved.
+# Pictures of every screen, taken on Windows with made-up data and pushed to the branch
+# "snapshots" (its history is replaced each time). Runs by hand, or on a push to a ui-* branch.
+name: snapshots
+on:
+  push:
+    branches: ['ui-*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Take the pictures
+        shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "resolution unchanged: $_" }
+          dotnet run --project tools/Shutter.Snapshots -c Release -- "$env:RUNNER_TEMP\shots" 2>&1 | Tee-Object "$env:RUNNER_TEMP\log.txt"
+          "exit $LASTEXITCODE" | Tee-Object "$env:RUNNER_TEMP\log.txt" -Append
+      - name: Push them
+        if: always()
+        shell: pwsh
+        run: |
+          cd "$env:RUNNER_TEMP"
+          New-Item -ItemType Directory -Force shots | Out-Null
+          Copy-Item log.txt shots -ErrorAction SilentlyContinue
+          cd shots
+          git init -q -b "snapshots-${{ github.ref_name }}"
+          git add -A
+          git -c user.name=snapshots -c user.email=noreply@github.com commit -q -m "${{ github.sha }}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "snapshots-${{ github.ref_name }}"

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Copyright (c) 2026 Jayden Mistry. All rights reserved. -->
+  <!-- Takes pictures of every screen with made-up data (see Program.cs). Built from the apps' own
+       source files, so nothing in the shipped apps has to know about it. Never in the installer. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <StartupObject>Shutter.Snapshots.Program</StartupObject>
+    <ApplicationManifest>../../src/Shutter.Setup/app.manifest</ApplicationManifest>
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Shutter.Setup/*.cs" LinkBase="Setup" />
+    <Compile Include="../../src/Shutter.Monitor/*.cs" LinkBase="Monitor" />
+    <Compile Include="../../src/Shutter.Blocker/*.cs" LinkBase="Blocker" />
+    <ProjectReference Include="../../src/Shutter.UI/Shutter.UI.csproj" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
+  </ItemGroup>
+</Project>
