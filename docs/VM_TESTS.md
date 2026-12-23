@@ -15,6 +15,10 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 1.6 Set the PC's clock to 23:30 and install fresh: no block screen while you go through setup, and none after 5 minutes. Then Activate with the default block: the "A block is on right now" dialog comes first, and Ctrl+Alt+Win+B bails (W28).
 - [ ] 1.7 On an activated install, as admin delete `C:\ProgramData\WindowsShutter\schedule.conf` at 23:30: it still blocks (W28, W13).
 - [ ] 1.8 Install 0.1.4 fresh and don't activate, then install 0.1.5 over it at 23:30: the block goes. Uninstall from Setup and install again at 23:30: no block before Activate (W28).
+- [ ] 1.9 With 0.1.5 activated and used (schedule, API key, a bail running), double-click the 0.2.0 MSI: no question about files in use, Setup opens as PCBricker, one entry in Installed apps and in Start. Schedule, key, bail and record are all there and nothing says it was tampered with (W29). CI does this on Windows Server for every push, with a block running (`tools/test-upgrade.ps1`).
+- [ ] 1.10 Same as 1.9 but with **Download** in Setup's update notice (needs the new version live on the site).
+- [ ] 1.11 Double-click the MSI that's already installed, during a block: nothing changes and the block stays (W29).
+- [ ] 1.12 Onboarding: "Draw your week" plays by itself, Pause and Replay work, and "Watch how" on Schedule shows it again. With Settings > Accessibility > Visual effects > Animation effects off, it's a still picture until you press Play (U3).
 
 ## 2. Block screen (as the Standard user)
 - [ ] 2.1 Covers every display, including after plugging a second one in mid-block; Win, Alt+Tab, Alt+Esc, Ctrl+Esc, Alt+F4, Ctrl+Shift+Esc do nothing; a notification or another app can't stay on top; text is sharp at 125% and 150% scaling (W17, W18).
@@ -25,7 +29,7 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 2.6 With the service killed and not yet restarted, the block screen stays up (W13).
 - [ ] 2.7 Reboot into Safe Mode and Safe Mode with Networking during a block: blocked (W16).
 - [ ] 2.8 Appeal from the block screen: the box takes typing, the reply shows, the block lifts if approved.
-- [ ] 2.9 Test build: Ctrl+Alt+Win+B bails, the note on the block screen says BETA TEST BUILD. Try it with the keys pressed in different orders (Win first, Ctrl first) and with left and right Ctrl/Alt. The log says `bail (shortcut)` (W25).
+- [ ] 2.9 Test build: Ctrl+Alt+Win+B bails, the note on the block screen says "Testing mode is on". Try it with the keys pressed in different orders (Win first, Ctrl first) and with left and right Ctrl/Alt. The log says `bail (shortcut)` (W25).
 - [ ] 2.10 Leave the block screen up for 2 minutes while typing in the Appeal box, then Ctrl+Alt+Win+B: still bails, and Win still opens nothing before that (hook not dropped) (W25).
 - [ ] 2.11 Click Bail under the note at the top left: bails, and the log says `bail (button)`. With Testing mode off: no Bail link, no hint, and the shortcut does nothing (W25).
 - [ ] 2.13 Set a sleep block to start in 7 minutes. At 5:00 to go a panel appears top centre ("Sleep block soon", countdown) without taking focus from what you're typing, plus a Windows notification. The smart log says `sleep block starts at HH:MM: 05:00 warning shown` once (W26).
@@ -35,7 +39,7 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 2.17 Sleep the PC at 4 minutes to go, wake it after the start: block screen, no warning. Wake it before the start: the panel shows the real time left.
 - [ ] 2.18 With the panel up, move the block 30 minutes later in Setup (inside the change window) and Save: the panel disappears within a second and comes back 5 minutes before the new time. A vetoed night and a bail running past the start show no warning. An exempt account never sees it.
 - [ ] 2.12 Ctrl+Alt+Del during a block: Task Manager, Lock and Switch user are missing; Cancel brings the block screen straight back on top. Sign out, sign back in: the block is back within seconds.
-- [ ] 2.19 Settings > Safety > Block Task Manager off, Save, start a block. Ctrl+Shift+Esc and Ctrl+Alt+Del > Task Manager both open it on top of the block screen without flicker, and you can click and type in it. Lock and Switch user are still missing (W27).
+- [ ] 2.19 Settings > Protection > More options > Block Task Manager off, Save, start a block. Ctrl+Shift+Esc and Ctrl+Alt+Del > Task Manager both open it on top of the block screen without flicker, and you can click and type in it. Lock and Switch user are still missing (W27).
 - [ ] 2.20 With it open: "Run new task" > Notepad opens behind the block screen, not over it. Close or minimise Task Manager: the block screen takes the keyboard back. As a Standard user, ending Shutter.Blocker.exe says Access denied. When the block ends, Task Manager stops staying on top (W27).
 - [ ] 2.21 Switch it back on, Save, start a block: Ctrl+Shift+Esc does nothing and it's gone from Ctrl+Alt+Del. No "policy removed" tamper entry after either switch. While settings are locked the switch is greyed out (W27).
 
@@ -64,6 +68,7 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 4.15 Get a warning, wait 2 minutes, have an explanation approved. When the exception ends, go off task again: the new warning starts at 5:00, not 3:00 (W23).
 - [ ] 4.16 Book a veto for tonight's sleep block (live call). During the vetoed hours the log says `smart block watching: sleep block vetoed`, and Reddit gets a warning and a cooldown as in smart hours (W24).
 - [ ] 4.17 During those vetoed hours: restart the PC, and reinstall the MSI over the top: smart block is still watching. Bail: smart block pauses for 30 min and the log says `bail until` (W24).
+- [ ] 4.18 Smart block tab without "I'm 18 or over" ticked: the key box is off, and Save says to confirm your age. Tick it and it saves. On an install that already had a key, smart block keeps running until the next save (U5).
 
 ## 5. Reinstall and uninstall
 - [ ] 5.1 Uninstall from Setup inside the change window: Windows is put back (Task Manager, time zone right, hosts, browser policies), the app and ProgramData are gone.
@@ -81,3 +86,10 @@ Copyright (c) 2026 Jayden Mistry. All rights reserved.
 - [ ] 7.1 Every screen reads "AI", not Claude/Opus/Sonnet/Haiku, except key help and billing messages (T3).
 - [ ] 7.2 Paper (light) and Ember (dark) follow Windows' setting; Settings > Appearance overrides it.
 - [ ] 7.3 Timeline: drag a colour on, drag a bar, its ends, to another day, Delete, Ctrl+Z, Ctrl+Y, right-click menu, typed times.
+
+## 8. New look (0.2.0)
+CI takes pictures of every screen at 100% on Windows Server. These need a real display.
+- [ ] 8.1 Right-click a sleep block, smart hours, free time and an empty spot, near each edge of the display and on a second display: the menu matches the app, stays on screen and only offers what makes sense. Shift+F10, arrows, Enter and Esc work (U1).
+- [ ] 8.2 Every drop-down at 125%, 150% and 200% scaling: opens under its box, long names fit, the time zone list scrolls with the wheel and keys (U1).
+- [ ] 8.3 Light, Dark and System: Setup, menus, tooltips and warnings all follow (U2).
+- [ ] 8.4 Someone who hasn't seen it before answers "Who has the administrator password?" and can say what each choice does (U4).
