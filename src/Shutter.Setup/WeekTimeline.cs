@@ -405,8 +405,9 @@ public sealed class WeekTimeline : FrameworkElement
         if (on != null)
         {
             Add(on.Kind switch { Kind.Sleep => "Delete this sleep block", Kind.Smart => "Delete these smart hours", _ => "Cancel this free time" }, () => model.Remove(on.Sel), "Delete");
-            if (model.Find(on.Sel) is { Days.Count: > 1 })
-                Add($"Remove from {Days.Cap(Days.Names[on.Day - 1])} only", () => model.RemoveDay(on.Sel, on.Day));
+            // Overnight, the bar on Tuesday morning belongs to Monday: "night" says which one goes.
+            if (model.Find(on.Sel) is { Days.Count: > 1 } r)
+                Add($"Remove {Days.Cap(Days.Names[on.Day - 1])}{(r.End < r.Start ? " night" : "")} only", () => model.RemoveDay(on.Sel, on.Day));
             return menu;
         }
         if (at is not { } m) return menu;
